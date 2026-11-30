@@ -13,6 +13,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasOne;
+use Illuminate\Support\Facades\DB;
 use Laravel\Sanctum\PersonalAccessToken;
 
 class Room extends Model
@@ -159,6 +160,50 @@ class Room extends Model
             ->where('tokenable_type', (new Participant)->getMorphClass())
             ->whereIn('tokenable_id', $this->participants()->select('id'))
             ->delete();
+    }
+
+    /** Close the room and sign every device out of it. Returns false if it was already closed. */
+    public function close(): bool
+    {
+        return DB::transaction(function () {
+            $locked = static::whereKey($this->id)->lockForUpdate()->firstOrFail();
+
+            if (! $locked->isOpen()) {
+                return false;
+            }
+
+            $locked->update(['status' => RoomStatus::Closed, 'closed_at' => now()]);
+            $locked->bumpVersion();
+            $locked->revokeTokens();
+
+            return true;
+        });
+    }
+
+    /** How long a room can sit untouched, with no device checking in, before it's closed. */
+    public const IDLE_HOURS = 6;
+
+    /**
+     * Close open rooms everyone walked away from without the host closing
+     * them. A screen still showing the room checks in every minute or so,
+     * which keeps it open.
+     */
+    public static function closeIdle(): int
+    {
+        $cutoff = now()->subHours(self::IDLE_HOURS);
+        $closed = 0;
+
+        static::query()
+            ->where('status', RoomStatus::Open)
+            ->where('updated_at', '<', $cutoff)
+            ->whereDoesntHave('participants', fn ($q) => $q->where('last_seen_at', '>=', $cutoff))
+            ->chunkById(100, function ($rooms) use (&$closed) {
+                foreach ($rooms as $room) {
+                    $closed += (int) $room->close();
+                }
+            });
+
+        return $closed;
     }
 
     /** How long a finished or abandoned room, and the YouTube details of its songs, are kept. */

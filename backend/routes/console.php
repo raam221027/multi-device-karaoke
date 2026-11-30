@@ -25,5 +25,6 @@ Artisan::command('youtube:usage', function (YouTube $youtube) {
 })->purpose('Show today\'s YouTube API quota use');
 
 Artisan::command('rooms:prune', function () {
+    $this->info('Closed '.Room::closeIdle().' rooms idle for '.Room::IDLE_HOURS.' hours.');
     $this->info('Deleted '.Room::pruneOld().' rooms older than '.Room::KEEP_DAYS.' days.');
-})->purpose('Delete rooms (and their YouTube song details) closed or idle for 30 days');
+})->purpose('Close rooms idle for 6 hours, and delete rooms (and their YouTube song details) closed or idle for 30 days');

@@ -29,6 +29,7 @@ class RoomController extends Controller
     {
         // There's no scheduler, so a new room tidies up old ones, at most once an hour.
         if (Cache::add('rooms:pruned-recently', true, now()->addHour())) {
+            Room::closeIdle();
             Room::pruneOld();
         }
 
@@ -268,17 +269,7 @@ class RoomController extends Controller
     {
         Gate::authorize('close', $room);
 
-        DB::transaction(function () use ($room) {
-            $locked = Room::whereKey($room->id)->lockForUpdate()->firstOrFail();
-
-            if (! $locked->isOpen()) {
-                return;
-            }
-
-            $locked->update(['status' => RoomStatus::Closed, 'closed_at' => now()]);
-            $locked->bumpVersion();
-            $locked->revokeTokens();
-        });
+        $room->close();
 
         return response()->noContent();
     }

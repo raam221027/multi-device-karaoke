@@ -56,37 +56,7 @@ Open `https://<vercel-domain>`. The home page shows the API and database status.
 
 ## Updating
 
-Push to `main`. Vercel and Railway both rebuild automatically, and Railway runs `migrate --force` before switching over.
-
-## Staging: `develop` → Railway staging
-
-Test on staging before production: merge into `develop`, check it on the staging site, then merge `develop` into `main`. Staging has its own database, so test rooms never touch production.
-
-**Railway** (in the **staging** environment, a duplicate of production):
-
-1. On both the API and Reverb services, go to **Settings → Source** and set the branch to `develop`.
-2. Generate a domain for each service. Duplicates don't copy domains. The API is `videokehan-staging.up.railway.app`.
-3. API variables:
-   - `APP_URL=https://videokehan-staging.up.railway.app`
-   - `FRONTEND_URL=https://<vercel-develop-domain>`
-   - `APP_ENV=staging`
-   - Check that `DB_URL` references the staging MySQL.
-4. Reverb variables: `REVERB_ALLOWED_ORIGINS=<vercel-develop-domain>`. Its `REVERB_APP_*` values must match the staging API's.
-
-**Vercel:**
-
-1. **Settings → Domains**: add a domain and assign it to Git branch `develop`. This gives staging a stable URL for `FRONTEND_URL`.
-2. **Environment Variables**, scope **Preview**, branch `develop`:
-
-   ```dotenv
-   API_ORIGIN=https://videokehan-staging.up.railway.app
-   VITE_REVERB_APP_KEY=<staging REVERB_APP_KEY>
-   VITE_REVERB_HOST=reverb-staging-e23f.up.railway.app
-   VITE_REVERB_PORT=443
-   VITE_REVERB_SCHEME=https
-   ```
-
-3. Redeploy `develop`. `VITE_*` values are baked in at build time.
+Check changes locally, then merge into `main`. Vercel and Railway both rebuild automatically, and Railway runs `migrate --force` before switching over. There is no staging environment, to keep Railway costs down.
 
 ## Later: Reverb (Phase 3)
 

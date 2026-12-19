@@ -1,7 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { QRCodeSVG } from 'qrcode.react'
 import { useCallback, useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react'
-import { useLocation, useNavigate, useSearchParams } from 'react-router-dom'
+import { Link, useLocation, useNavigate, useSearchParams } from 'react-router-dom'
 import * as icons from '../assets/icons'
 import CodeKeypad from '../components/CodeKeypad'
 import Padlock from '../components/Padlock'
@@ -333,6 +333,9 @@ function ConnectScreen({ notice: endNotice, onConnected }: { notice?: string; on
   return (
     <main className="mx-auto flex min-h-screen max-w-md flex-col justify-center gap-[22px] px-5 py-6">
       <div className="flex items-center gap-2">
+        <Link to="/" aria-label="Back to the home page" className="-ml-2 flex size-11 items-center justify-center rounded-full hover:bg-surface">
+          <span aria-hidden className="text-[22px] leading-none">←</span>
+        </Link>
         <Icon src={icons.micBrand} size={34} />
         <span className="text-[25px] font-extrabold">Videokehan</span>
       </div>

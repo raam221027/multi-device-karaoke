@@ -1,7 +1,7 @@
 import { useMutation, useQuery } from '@tanstack/react-query'
-import { useEffect, useRef, useState, type FormEvent } from 'react'
+import { useEffect, useImperativeHandle, useRef, useState, type FormEvent, type Ref } from 'react'
 import { Link, useLocation, useNavigate } from 'react-router-dom'
-import friendsSinging from '../assets/friends-singing.jpg'
+import landingPhoto from '../assets/landing-page.jpg'
 import * as icons from '../assets/icons'
 import { Button, ButtonLink, ErrorText, Icon, TextInput } from '../components/ui'
 import { api, getToken } from '../lib/api'
@@ -80,9 +80,6 @@ const DEMO_LABEL =
   'Demo: the host creates a room and shows the QR on a display (a TV, laptop, tablet or phone), a guest joins and queues songs, ' +
   'then the host hides the side panel, changes the scoring sound and turns scoring off'
 
-// Read once per page load, like YEAR.
-const REDUCED_MOTION = window.matchMedia('(prefers-reduced-motion: reduce)').matches
-
 /** A round "jump 5 seconds" button for the touch controls, with the 5 inside the arrow. */
 function SkipButton({ icon, label, onPress }: { icon: string; label: string; onPress: () => void }) {
   return (
@@ -101,17 +98,17 @@ function SkipButton({ icon, label, onPress }: { icon: string; label: string; onP
   )
 }
 
+type DemoHandle = { open: () => void }
+
 /**
- * A muted, looping walkthrough of the host's phone, the TV and a guest's phone.
- * It plays only while on screen, and never by itself for people who turned on
- * reduced motion. Tapping it opens a bigger copy: side by side on wide screens,
- * stacked on phones.
+ * A looping walkthrough of the host's phone, the TV and a guest's phone, opened
+ * from the header's "How it works": side by side on wide screens, stacked on
+ * phones. It plays with its tap and typing sounds when the browser allows it
+ * (the tap that opened it usually does), and muted otherwise.
  */
-function DemoVideo() {
-  const inline = useRef<HTMLVideoElement>(null)
+function DemoDialog({ ref }: { ref: Ref<DemoHandle> }) {
   const dialog = useRef<HTMLDialogElement>(null)
   const big = useRef<HTMLVideoElement>(null)
-  const visible = useRef(false)
   const hideTimer = useRef<number | undefined>(undefined)
   const [wide, setWide] = useState(false)
   // Phones and tablets get YouTube-style tap controls; mouse users keep the native ones.
@@ -120,28 +117,34 @@ function DemoVideo() {
   const [playing, setPlaying] = useState(false)
   const [time, setTime] = useState(0)
   const [duration, setDuration] = useState(0)
+  const [muted, setMuted] = useState(false)
 
   useEffect(() => {
-    const video = inline.current
-    if (!video || REDUCED_MOTION) return
-    const observer = new IntersectionObserver(
-      ([entry]) => {
-        visible.current = entry.isIntersecting
-        if (!entry.isIntersecting) video.pause()
-        else if (!dialog.current?.open) video.play().catch(() => {})
-      },
-      { threshold: 0.5 },
-    )
-    observer.observe(video)
-    return () => observer.disconnect()
-  }, [])
+    if (big.current) big.current.muted = muted
+  }, [muted, wide])
 
-  function open() {
-    setWide(window.matchMedia('(min-width: 768px) and (orientation: landscape)').matches)
-    setTouch(window.matchMedia('(hover: none) and (pointer: coarse)').matches)
-    inline.current?.pause()
-    dialog.current?.showModal()
+  /** Play from the start with sound, falling back to muted if the browser refuses. */
+  function start() {
+    const video = big.current
+    if (!video) return
+    video.currentTime = 0
+    video.muted = muted
+    video.play().catch(() => {
+      setMuted(true)
+      video.muted = true
+      video.play().catch(() => {})
+    })
   }
+
+  useImperativeHandle(ref, () => ({
+    open() {
+      setWide(window.matchMedia('(min-width: 768px) and (orientation: landscape)').matches)
+      setTouch(window.matchMedia('(hover: none) and (pointer: coarse)').matches)
+      dialog.current?.showModal()
+      // After React swaps in the wide or tall video.
+      window.setTimeout(start, 0)
+    },
+  }))
 
   /** Show the tap controls, then hide them after 3s unless the video is paused. */
   function poke() {
@@ -173,38 +176,14 @@ function DemoVideo() {
   }
 
   function onClose() {
+    big.current?.pause()
     window.clearTimeout(hideTimer.current)
     setChrome(false)
     setWide(false)
-    if (visible.current && !REDUCED_MOTION) inline.current?.play().catch(() => {})
   }
 
   return (
-    <section className="flex flex-col gap-2.5">
-      <h2 className="text-[18px] font-bold">See how it works</h2>
-      <button
-        type="button"
-        onClick={open}
-        aria-label="Play the demo full size"
-        className="group relative overflow-hidden rounded-3xl bg-surface"
-      >
-        <video
-          ref={inline}
-          src="/demo.mp4"
-          poster="/demo-poster.jpg"
-          muted
-          loop
-          playsInline
-          preload="metadata"
-          aria-label={DEMO_LABEL}
-          className="w-full"
-        />
-        <span className="absolute top-3 right-3 flex items-center gap-1.5 rounded-full bg-bg/85 px-3 py-2 text-[13px] font-semibold group-hover:text-accent">
-          <Icon src={REDUCED_MOTION ? icons.playBadge : icons.maximize} size={14} />
-          {REDUCED_MOTION ? 'Tap to play' : 'Tap to enlarge'}
-        </span>
-      </button>
-
+    <>
       {/* Closes on Esc (built into <dialog>), the ✕, or a click on the backdrop. */}
       <dialog
         ref={dialog}
@@ -213,6 +192,9 @@ function DemoVideo() {
         className="m-auto max-h-none max-w-none bg-transparent p-0 backdrop:bg-black/85"
       >
         <div className="relative">
+          <div className="mb-2 flex min-h-11 items-center pr-12">
+            <span className="text-[18px] font-bold">How it works</span>
+          </div>
           {/* On touch screens a tap shows or hides the controls, like YouTube. */}
           <div className="relative" onClick={touch ? toggleChrome : undefined}>
             <video
@@ -221,8 +203,6 @@ function DemoVideo() {
               src={wide ? '/demo-wide.mp4' : '/demo.mp4'}
               poster={wide ? '/demo-wide-poster.jpg' : '/demo-poster.jpg'}
               controls={!touch}
-              autoPlay
-              muted
               loop
               playsInline
               aria-label={DEMO_LABEL}
@@ -237,6 +217,7 @@ function DemoVideo() {
               }}
               onTimeUpdate={(e) => setTime(e.currentTarget.currentTime)}
               onDurationChange={(e) => setDuration(e.currentTarget.duration)}
+              onVolumeChange={(e) => setMuted(e.currentTarget.muted)}
               className="block max-h-[90dvh] max-w-[95vw] rounded-2xl"
             />
             {touch && (
@@ -261,20 +242,34 @@ function DemoVideo() {
                   </button>
                   <SkipButton icon={icons.rotateCw} label="Forward 5 seconds" onPress={() => { skip(5); poke() }} />
                 </div>
-                <input
-                  type="range"
-                  min={0}
-                  max={duration || 0}
-                  step={0.1}
-                  value={time}
-                  aria-label="Seek"
-                  onClick={(e) => e.stopPropagation()}
-                  onChange={(e) => {
-                    if (big.current) big.current.currentTime = Number(e.target.value)
-                    poke()
-                  }}
-                  className="mx-4 mb-3 accent-accent"
-                />
+                <div className="mx-2 mb-1 flex items-center gap-1">
+                  <button
+                    type="button"
+                    onClick={(e) => {
+                      e.stopPropagation()
+                      setMuted(!muted)
+                      poke()
+                    }}
+                    aria-label={muted ? 'Unmute' : 'Mute'}
+                    className="flex size-11 shrink-0 items-center justify-center"
+                  >
+                    <Icon src={muted ? icons.volumeX : icons.volume} size={22} />
+                  </button>
+                  <input
+                    type="range"
+                    min={0}
+                    max={duration || 0}
+                    step={0.1}
+                    value={time}
+                    aria-label="Seek"
+                    onClick={(e) => e.stopPropagation()}
+                    onChange={(e) => {
+                      if (big.current) big.current.currentTime = Number(e.target.value)
+                      poke()
+                    }}
+                    className="mr-2 flex-1 accent-accent"
+                  />
+                </div>
               </div>
             )}
           </div>
@@ -282,13 +277,13 @@ function DemoVideo() {
             type="button"
             onClick={() => dialog.current?.close()}
             aria-label="Close the demo"
-            className="absolute top-2 right-2 flex size-11 items-center justify-center rounded-full bg-bg/85"
+            className="absolute top-0 right-0 flex size-11 items-center justify-center rounded-full bg-bg/85"
           >
             <Icon src={icons.x} size={20} />
           </button>
         </div>
       </dialog>
-    </section>
+    </>
   )
 }
 
@@ -302,6 +297,7 @@ export default function HomePage() {
   const [mode, setMode] = useState<'idle' | 'create' | 'join'>(state?.join ? 'join' : 'idle')
   const [name, setName] = useState('')
   const [code, setCode] = useState('')
+  const demo = useRef<DemoHandle>(null)
 
   const create = useMutation({
     mutationFn: () => createRoom(name.trim()),
@@ -323,20 +319,27 @@ export default function HomePage() {
     <main className="mx-auto flex min-h-screen max-w-md flex-col gap-[22px] px-5 py-6">
       <header className="flex items-center justify-between gap-3">
         <div className="flex items-center gap-2">
-          <Icon src={icons.audioLinesBrand} size={26} />
+          <Icon src={icons.micBrand} size={34} />
           <span className="text-[25px] font-extrabold">Videokehan</span>
         </div>
+        <button
+          type="button"
+          onClick={() => demo.current?.open()}
+          className="flex items-center gap-0.5 py-2 text-[14px] text-muted hover:text-ink"
+        >
+          How it works
+          <Icon src={icons.chevronRight} size={16} />
+        </button>
       </header>
 
       {notice && <p className="rounded-xl bg-surface p-3 text-center text-[14px] text-muted">{notice}</p>}
 
-      <div className="relative h-[278px] overflow-hidden rounded-3xl">
-        <img src={friendsSinging} alt="Friends singing karaoke together at home" className="absolute inset-0 size-full object-cover" />
-        <div className="absolute bottom-4 left-4 flex items-center gap-[7px] rounded-full bg-bg px-3 py-2">
-          <Icon src={icons.sparkles} size={14} />
-          <span className="text-[13px] font-semibold">Your friends. Your songs. Your Videokehan.</span>
-        </div>
-      </div>
+      {/* The photo has the "Your friends. Your songs. Your Videokehan." badge built in. */}
+      <img
+        src={landingPhoto}
+        alt="Friends singing karaoke together. Your friends. Your songs. Your Videokehan."
+        className="aspect-[1000/634] w-full rounded-3xl object-cover"
+      />
 
       <div className="flex flex-col gap-3">
         <h1 className="text-[30px] leading-[1.05] font-extrabold">
@@ -401,24 +404,34 @@ export default function HomePage() {
         </ButtonLink>
 
         {/* No TV? A spare phone, tablet or laptop can play the videos instead. */}
-        <Link to="/display" state={{ asScreen: true }} className="flex items-center justify-center gap-2 py-2 text-[14px] text-accent">
-          <Icon src={icons.monitor} size={16} />
-          Use this device as the screen
+        <Link
+          to="/display"
+          state={{ asScreen: true }}
+          className="flex items-center gap-4 rounded-2xl border border-line bg-surface p-4 hover:border-accent"
+        >
+          <Icon src={icons.monitorLime} size={36} />
+          <span className="flex flex-1 flex-col gap-0.5">
+            <span className="text-[16px] font-bold">Got a TV or laptop?</span>
+            <span className="text-[14px] text-muted">Use this device as your karaoke screen</span>
+          </span>
+          <Icon src={icons.chevronRight} size={20} />
         </Link>
 
         <p className="text-center text-[14px] leading-[1.45] text-muted">No downloads. No account needed to join.</p>
       </div>
 
-      <ol className="flex justify-between pt-2 text-[13px]">
+      {/* Each connector line runs from this circle's edge to the next one's. */}
+      <ol className="grid grid-cols-3 pt-2 text-[13px]">
         {['Create a room', 'Invite your friends', 'Sing together'].map((step, i) => (
-          <li key={step} className="flex flex-col gap-1.5">
-            <span className="font-bold text-accent">0{i + 1}</span>
-            <span className="text-muted">{step}</span>
+          <li key={step} className="relative flex flex-col items-center gap-2 text-center">
+            {i > 0 && <span aria-hidden className="absolute top-[18px] right-[calc(50%+26px)] left-[calc(-50%+26px)] h-px bg-line" />}
+            <span className="flex size-9 items-center justify-center rounded-full bg-accent font-bold text-accent-ink">0{i + 1}</span>
+            <span>{step}</span>
           </li>
         ))}
       </ol>
 
-      <DemoVideo />
+      <DemoDialog ref={demo} />
 
       <ServerWarning />
       <p className="text-center text-[12px] leading-[1.45] text-muted">Karaoke videos powered by YouTube · Browser-based</p>

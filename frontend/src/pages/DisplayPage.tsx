@@ -333,7 +333,7 @@ function ConnectScreen({ notice: endNotice, onConnected }: { notice?: string; on
   return (
     <main className="mx-auto flex min-h-screen max-w-md flex-col justify-center gap-[22px] px-5 py-6">
       <div className="flex items-center gap-2">
-        <Icon src={icons.audioLinesBrand} size={26} />
+        <Icon src={icons.micBrand} size={34} />
         <span className="text-[25px] font-extrabold">Videokehan</span>
       </div>
       <h1 className="text-[29px] leading-[1.15] font-bold">Connect this screen.</h1>

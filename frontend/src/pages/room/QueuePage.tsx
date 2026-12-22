@@ -1,11 +1,11 @@
 import { useRef, useState, type KeyboardEvent, type PointerEvent } from 'react'
-import { Link } from 'react-router-dom'
 import * as icons from '../../assets/icons'
 import { useRoom, useRoomMutation } from '../../lib/roomContext'
 import { QueueRow } from '../../components/songs'
-import { Avatar, ButtonLink, ErrorText, Icon, Note, PageHeading, Screen, SectionHeading, StatusPill } from '../../components/ui'
-import { formatWait, plural, songArtist, songName } from '../../lib/format'
-import { errorMessage, reorderQueue } from '../../lib/rooms'
+import { useUndo } from '../../components/UndoToast'
+import { ButtonLink, ErrorText, Icon, PageHeading, Screen, SectionHeading } from '../../components/ui'
+import { formatWait, plural, songName, useElapsed } from '../../lib/format'
+import { errorMessage, removeSong, reorderQueue } from '../../lib/rooms'
 import type { QueueItem } from '../../lib/types'
 
 function move<T>(list: T[], from: number, to: number): T[] {
@@ -81,48 +81,50 @@ function useReorder(items: QueueItem[]) {
   return { ordered, dragging, rows, save, handlers: { onPointerDown, onPointerMove, onPointerUp, onKeyDown } }
 }
 
+/** Minutes until each waiting song starts: what's left of the current one plus every song before it. */
+function waitLabels(items: QueueItem[], remaining: number): (string | null)[] {
+  const DEFAULT_SONG = 210 // seconds, when YouTube gave no duration
+  let seconds = remaining
+  return items.map((item, i) => {
+    const label = i === 0 && seconds < 60 ? 'up next' : `in ${Math.max(1, Math.round(seconds / 60))} min`
+    seconds += item.duration_seconds ?? DEFAULT_SONG
+    return label
+  })
+}
+
 export default function QueuePage() {
-  const { state, base, isHost } = useRoom()
-  const { room, queue, me } = state
-  const reorder = useReorder(queue.upcoming)
-  const wait = formatWait(queue.upcoming)
+  const { state, roomId, base, isHost } = useRoom()
+  const undo = useUndo()
+  const elapsed = useElapsed(state)
+  const { queue, me } = state
+  const upcoming = queue.upcoming.filter((item) => !undo.isPending(`remove:${item.id}`))
+  const reorder = useReorder(upcoming)
+  const total = formatWait(upcoming)
+  const remaining = queue.current ? Math.max(0, (queue.current.duration_seconds ?? 210) - elapsed) : 0
+  const waits = waitLabels(reorder.ordered, remaining)
+
+  function remove(item: QueueItem) {
+    undo.schedule({
+      key: `remove:${item.id}`,
+      message: `Removed ${songName(item)}`,
+      run: () => removeSong(roomId, item.id),
+    })
+  }
 
   return (
     <Screen>
-      <PageHeading eyebrow={`Shared queue · ${room.code}`} title="Make room for a hit." />
-
-      {queue.current && (
-        <section className="flex items-center gap-3 rounded-2xl bg-surface p-4">
-          <Avatar id={queue.current.added_by.id} name={queue.current.added_by.display_name} size={38} />
-          <div className="flex min-w-0 flex-1 flex-col gap-[5px]">
-            <p className="truncate text-[15px] font-bold">{songName(queue.current)}</p>
-            <p className="truncate text-[14px] text-muted">
-              {[
-                songArtist(queue.current),
-                queue.current.video_swaps > 0 && 'another version',
-                queue.current.added_by.id === me.id ? 'You' : queue.current.added_by.display_name]
-                .filter(Boolean)
-                .join(' · ')}
-            </p>
-          </div>
-          <StatusPill>{room.playback_status === 'paused' ? 'Paused' : 'Singing'}</StatusPill>
-        </section>
-      )}
+      <PageHeading eyebrow="Shared queue" title="Queue" />
 
       <section className="flex flex-col gap-0.5">
-        <SectionHeading title={`${plural(queue.upcoming.length, 'song')} waiting`} aside={wait} />
-        <p className="text-[14px] leading-[1.45] text-muted">
-          {isHost
-            ? 'Drag a handle to reorder. Changes are shared with everyone in the room.'
-            : 'Songs play in this order. You can remove your own.'}
-        </p>
+        <SectionHeading title={`${plural(upcoming.length, 'song')} waiting`} aside={total} />
+        {isHost && upcoming.length > 1 && <p className="text-[13px] text-muted">Hold ≡ and drag to reorder.</p>}
 
-        {queue.upcoming.length === 0 && (
+        {upcoming.length === 0 && (
           <p className="py-[13px] text-[14px] text-muted">The queue is empty. Be the first to add a song.</p>
         )}
 
         <ul onPointerMove={reorder.handlers.onPointerMove} onPointerUp={reorder.handlers.onPointerUp}>
-          {reorder.ordered.map((item) => {
+          {reorder.ordered.map((item, i) => {
             const canRemove = isHost || item.added_by.id === me.id
             return (
               <li
@@ -136,6 +138,7 @@ export default function QueuePage() {
                 <QueueRow
                   item={item}
                   meId={me.id}
+                  wait={waits[i]}
                   leading={
                     isHost && (
                       <button
@@ -151,13 +154,14 @@ export default function QueuePage() {
                   }
                   trailing={
                     canRemove && (
-                      <Link
-                        to={`${base}/queue/${item.id}/remove`}
+                      <button
+                        type="button"
+                        onClick={() => remove(item)}
                         aria-label={`Remove ${songName(item)}`}
                         className="flex size-11 shrink-0 items-center justify-center"
                       >
                         <Icon src={icons.circleMinus} size={19} />
-                      </Link>
+                      </button>
                     )
                   }
                 />
@@ -168,15 +172,9 @@ export default function QueuePage() {
         <ErrorText>{reorder.save.isError && errorMessage(reorder.save.error)}</ErrorText>
       </section>
 
-      <Note icon={icons.info}>Removing a song asks for confirmation. The current song won’t be interrupted.</Note>
-
       <ButtonLink to={`${base}/search`} icon={icons.searchOnAccent}>
         Find another song
       </ButtonLink>
-
-      <p className="text-center text-[13px] leading-[1.45] text-muted">
-        {isHost ? 'Host controls · Guests can only remove their own songs.' : 'Only the host can reorder the queue.'}
-      </p>
     </Screen>
   )
 }

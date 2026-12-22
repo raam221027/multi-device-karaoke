@@ -245,7 +245,7 @@ export default function SearchPage() {
 
   return (
     <Screen>
-      <PageHeading eyebrow="Song search" title="Find your next song." />
+      <PageHeading eyebrow="Song search" title="Find a song" />
 
       <form onSubmit={onSubmit} role="search">
         <label className="flex h-[54px] items-center gap-3 rounded-2xl border border-line bg-surface px-4 focus-within:border-accent">

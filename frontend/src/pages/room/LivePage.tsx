@@ -1,47 +1,153 @@
+import { useMutation } from '@tanstack/react-query'
 import { Link, useNavigate } from 'react-router-dom'
 import * as icons from '../../assets/icons'
 import { useRoom, useRoomMutation } from '../../lib/roomContext'
 import { NowSinging, QueueRow } from '../../components/songs'
-import { Button, ButtonLink, ErrorText, Icon, PageHeading, Screen, SectionHeading, StatusPill, TextLink } from '../../components/ui'
-import { phones, plural, useElapsed } from '../../lib/format'
-import { errorMessage, setPaused } from '../../lib/rooms'
+import { useUndo } from '../../components/UndoToast'
+import { Avatar, Button, ButtonLink, ErrorText, Icon, PageHeading, Screen, SectionHeading } from '../../components/ui'
+import { setToken } from '../../lib/api'
+import { phones, plural, singerStatus, songName, useElapsed } from '../../lib/format'
+import { errorMessage, leaveRoom, setPaused, skipSong } from '../../lib/rooms'
+
+/** The host's first-night checklist. Disappears once the room is set up. */
+function SetupChecklist() {
+  const { state, base } = useRoom()
+  const { queue } = state
+
+  const steps = [
+    { label: 'Connect a screen', hint: 'A TV, laptop or spare phone plays the videos', to: `${base}/invite/tv`, done: state.display_connected },
+    { label: 'Invite your friends', hint: 'Share the QR code or the room code', to: `${base}/invite`, done: phones(state.participants).length > 1 },
+    { label: 'Add the first song', hint: 'You can sing too', to: `${base}/search`, done: !!queue.current || queue.upcoming.length > 0 },
+  ]
+  if (steps.every((s) => s.done)) return null
+  const active = steps.findIndex((s) => !s.done)
+
+  return (
+    <section className="flex flex-col gap-2">
+      <h2 className="text-[17px] font-bold">Get your room ready</h2>
+      <ol className="flex flex-col gap-2">
+        {steps.map((step, i) => (
+          <li key={step.label}>
+            <Link
+              to={step.to}
+              className={`flex items-center gap-3 rounded-2xl border bg-surface p-3.5 ${
+                i === active ? 'border-accent' : 'border-line'
+              } ${step.done ? 'opacity-60' : ''}`}
+            >
+              <span
+                className={`flex size-8 shrink-0 items-center justify-center rounded-full text-[14px] font-bold ${
+                  step.done ? 'bg-accent-soft text-accent' : 'bg-accent text-accent-ink'
+                }`}
+              >
+                {step.done ? '✓' : i + 1}
+              </span>
+              <span className="flex min-w-0 flex-1 flex-col">
+                <span className="text-[15px] font-bold">{step.label}</span>
+                {!step.done && <span className="text-[13px] text-muted">{step.hint}</span>}
+              </span>
+              {!step.done && <Icon src={icons.chevronRight} size={18} />}
+            </Link>
+          </li>
+        ))}
+      </ol>
+    </section>
+  )
+}
+
+/** Guests have no separate "Room" tab: who's here and leaving live at the bottom of Live. */
+function GuestFooter() {
+  const { state, roomId } = useRoom()
+  const navigate = useNavigate()
+  const people = phones(state.participants)
+
+  const leave = useMutation({
+    mutationFn: () => leaveRoom(roomId),
+    onSuccess: () => {
+      navigate('/', { replace: true, state: { notice: 'You left the room.' } })
+      setToken(null)
+    },
+  })
+
+  return (
+    <>
+      <section className="flex flex-col gap-0.5">
+        <SectionHeading title={`In the room · ${people.length}`} />
+        {people.map((p) => (
+          <div key={p.id} className="flex items-center gap-2.5 border-b border-line py-3">
+            <Avatar id={p.id} name={p.display_name} size={32} />
+            <p className="min-w-0 flex-1 truncate text-[15px]">{p.id === state.me.id ? `${p.display_name} · You` : p.display_name}</p>
+            <span className="text-[12px] text-muted">{singerStatus(state, p.id) ?? (p.role === 'host' ? 'Host' : '')}</span>
+          </div>
+        ))}
+      </section>
+      <ErrorText>{leave.isError && errorMessage(leave.error)}</ErrorText>
+      <button
+        type="button"
+        onClick={() => leave.mutate()}
+        disabled={leave.isPending}
+        className="mx-auto h-11 px-4 text-[14px] text-danger disabled:opacity-50"
+      >
+        {leave.isPending ? 'Leaving…' : 'Leave room'}
+      </button>
+    </>
+  )
+}
 
 export default function LivePage() {
   const { state, roomId, base, isHost } = useRoom()
-  const navigate = useNavigate()
+  const undo = useUndo()
   const elapsed = useElapsed(state)
   const { room, queue, me } = state
 
   const paused = room.playback_status === 'paused'
   const togglePause = useRoomMutation(() => setPaused(roomId, !paused))
-  const canSkip = queue.current && (isHost || room.guests_can_skip || queue.current.added_by.id === me.id)
-  const next = queue.upcoming[0]
+  const current = queue.current
+  const canSkip = current && (isHost || room.guests_can_skip || current.added_by.id === me.id)
+  const skipping = !!current && undo.isPending(`skip:${current.id}`)
+
+  // The item id means the server ignores a stale skip if the song changed meanwhile.
+  function skip() {
+    if (!current) return
+    undo.schedule({
+      key: `skip:${current.id}`,
+      message: `Skipping ${songName(current)}`,
+      run: () => skipSong(roomId, current.id),
+      delay: 3000,
+    })
+  }
 
   return (
     <Screen>
       <PageHeading
-        eyebrow={isHost ? `Host · Room ${room.code}` : `Room ${room.code}`}
+        eyebrow={isHost ? 'Host' : undefined}
         title={room.name ?? 'Videokehan'}
-        action={isHost && <TextLink to={`${base}/invite`}>Invite +</TextLink>}
+        action={
+          <Link
+            to={isHost ? `${base}/invite` : base}
+            aria-label={isHost ? `Room code ${room.code}. Invite people` : `Room code ${room.code}`}
+            className="flex shrink-0 items-center gap-2 rounded-full bg-surface-2 py-1.5 pr-3 pl-3.5 text-[15px] font-bold tracking-[0.08em]"
+          >
+            {room.code}
+            {isHost && <span className="text-[13px] font-semibold tracking-normal text-accent">Invite +</span>}
+          </Link>
+        }
       />
 
-      <div className="flex items-center justify-between gap-3">
-        <StatusPill>{!queue.current ? 'Waiting for a song' : paused ? 'Playback paused' : 'Live session'}</StatusPill>
-        <span className="text-[14px] text-muted">
-          {plural(phones(state.participants).length, 'person', 'people')} ·{' '}
-          {plural(queue.upcoming.length, 'song')} waiting
-        </span>
-      </div>
+      {isHost && <SetupChecklist />}
 
-      {queue.current ? (
-        <NowSinging state={state} elapsed={elapsed} onTogglePause={isHost ? () => togglePause.mutate() : undefined} />
+      <p className="text-[14px] text-muted">
+        {plural(phones(state.participants).length, 'person', 'people')} · {plural(queue.upcoming.length, 'song')} waiting
+      </p>
+
+      {current ? (
+        <NowSinging state={state} elapsed={elapsed} />
       ) : (
         <section className="flex flex-col items-center gap-4 rounded-2xl bg-surface p-6 text-center">
           <Icon src={icons.micVocal} size={25} />
           <div className="flex flex-col gap-2">
             <h2 className="text-[22px] font-bold">The mic is free.</h2>
             <p className="text-[15px] leading-[1.45] text-muted">
-              Pick a song and it starts on the TV right away. {isHost && 'The host sings too.'}
+              Pick a song and it starts on the screen right away. {isHost && 'The host sings too.'}
             </p>
           </div>
           <ButtonLink to={`${base}/search`} icon={icons.searchOnAccent}>
@@ -50,49 +156,27 @@ export default function LivePage() {
         </section>
       )}
 
-      {isHost && !state.display_connected && (
-        <Link
-          to={`${base}/invite/tv`}
-          className="flex items-center gap-2.5 rounded-xl bg-surface p-3.5 text-[14px] leading-[1.45] text-muted"
-        >
-          <Icon src={icons.monitor} size={18} />
-          <span className="flex-1">Songs play on a TV or laptop. No display is connected yet.</span>
-          <span className="shrink-0 text-accent">Connect →</span>
-        </Link>
-      )}
-
-      {isHost && queue.current && (
-        <section className="flex flex-col gap-3 rounded-2xl border border-line p-3.5">
-          <p className="text-[12px] font-bold text-muted">HOST CONTROLS</p>
+      {current && (isHost || canSkip) && (
+        <section className="flex flex-col gap-2">
           <div className="flex gap-2.5">
-            <Button
-              className="flex-1"
-              icon={paused ? icons.playOnAccent : icons.pauseOnAccent}
-              onClick={() => togglePause.mutate()}
-              disabled={togglePause.isPending}
-            >
-              {paused ? 'Resume' : 'Pause'}
-            </Button>
-            <Button className="flex-1" variant="secondary" icon={icons.skipForward} onClick={() => navigate(`${base}/skip`)}>
-              Skip song
-            </Button>
+            {isHost && (
+              <Button
+                className="flex-1"
+                icon={paused ? icons.playOnAccent : icons.pauseOnAccent}
+                onClick={() => togglePause.mutate()}
+                disabled={togglePause.isPending}
+              >
+                {paused ? 'Resume' : 'Pause'}
+              </Button>
+            )}
+            {canSkip && (
+              <Button className="flex-1" variant="secondary" icon={icons.skipForward} onClick={skip} disabled={skipping}>
+                {skipping ? 'Skipping…' : 'Skip song'}
+              </Button>
+            )}
           </div>
           <ErrorText>{togglePause.isError && errorMessage(togglePause.error)}</ErrorText>
-          <p className="text-[13px] leading-[1.45] text-muted">
-            {paused
-              ? 'Tap Resume to continue. If the TV doesn’t respond, tap play on the TV.'
-              : 'Pause and resume control the video on the TV display.'}
-          </p>
-          <p className="text-[12px] text-muted">
-            Skip asks for confirmation before moving {next ? `to ${next.added_by.display_name}` : 'on'}.
-          </p>
         </section>
-      )}
-
-      {!isHost && canSkip && (
-        <Button variant="secondary" icon={icons.skipForward} onClick={() => navigate(`${base}/skip`)}>
-          Skip song
-        </Button>
       )}
 
       <section className="flex flex-col gap-0.5">
@@ -117,6 +201,8 @@ export default function LivePage() {
           ))
         )}
       </section>
+
+      {!isHost && <GuestFooter />}
     </Screen>
   )
 }

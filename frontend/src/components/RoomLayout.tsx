@@ -5,6 +5,7 @@ import { setToken } from '../lib/api'
 import { phoneBecomesDisplay } from '../lib/display'
 import { RoomContext } from '../lib/roomContext'
 import { useRoomState } from '../lib/useRoomState'
+import { UndoProvider } from './UndoToast'
 import { Loading } from './ui'
 
 type Tab = { key: string; label: string; to: string; icon: string; activeIcon: string }
@@ -18,19 +19,17 @@ const TABS: Record<string, Tab> = {
 }
 
 const HOST_TABS = [TABS.live, TABS.queue, TABS.search, TABS.guests, TABS.room]
-const GUEST_TABS = [TABS.live, TABS.queue, TABS.search, { ...TABS.room, to: 'room' }]
+const GUEST_TABS = [TABS.live, TABS.queue, TABS.search]
 
 /** Which tab a screen belongs to, e.g. the skip confirmation lives under Live. */
 const SECTION: Record<string, string> = {
   '': 'live',
-  skip: 'live',
   queue: 'queue',
   search: 'search',
   guests: 'guests',
   settings: 'room',
   close: 'room',
   invite: 'room',
-  room: 'room',
 }
 
 function BottomNav({ base, tabs }: { base: string; tabs: Tab[] }) {
@@ -103,10 +102,12 @@ export default function RoomLayout({ role }: { role: 'host' | 'guest' }) {
 
   return (
     <RoomContext.Provider value={{ state, roomId: state.room.id, base, isHost }}>
-      <div className="mx-auto min-h-screen max-w-md pb-[96px]">
-        <Outlet />
-      </div>
-      <BottomNav base={base} tabs={isHost ? HOST_TABS : GUEST_TABS} />
+      <UndoProvider roomId={state.room.id}>
+        <div className="mx-auto min-h-screen max-w-md pb-[96px]">
+          <Outlet />
+        </div>
+        <BottomNav base={base} tabs={isHost ? HOST_TABS : GUEST_TABS} />
+      </UndoProvider>
     </RoomContext.Provider>
   )
 }

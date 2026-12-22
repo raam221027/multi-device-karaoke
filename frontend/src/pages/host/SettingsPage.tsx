@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom'
 import * as icons from '../../assets/icons'
 import { useRoom, useRoomMutation } from '../../lib/roomContext'
 import { ButtonLink, ErrorText, Icon, PageHeading, Screen, SectionHeading, Toggle } from '../../components/ui'
-import { phones, plural, screenKind } from '../../lib/format'
+import { phones, plural } from '../../lib/format'
 import { errorMessage, updateRoom } from '../../lib/rooms'
 import type { RoomSettings } from '../../lib/types'
 
@@ -14,7 +14,7 @@ function Permission({
   onChange,
 }: {
   title: string
-  detail: string
+  detail?: string
   checked: boolean
   onChange: (value: boolean) => void
 }) {
@@ -22,7 +22,7 @@ function Permission({
     <div className="flex items-center gap-4 border-b border-line py-[15px]">
       <div className="flex min-w-0 flex-1 flex-col gap-1.5">
         <p className="text-[15px]">{title}</p>
-        <p className="text-[14px] leading-[1.45] text-muted">{detail}</p>
+        {detail && <p className="text-[14px] leading-[1.45] text-muted">{detail}</p>}
       </div>
       <Toggle checked={checked} onChange={onChange} label={title} />
     </div>
@@ -67,7 +67,7 @@ export default function SettingsPage() {
 
   return (
     <Screen>
-      <PageHeading eyebrow="Host settings" title="Your room, your rules." />
+      <PageHeading eyebrow="Host" title="Room settings" />
 
       <section className="flex flex-col gap-[14px] rounded-2xl bg-surface p-4">
         {editing ? (
@@ -111,34 +111,22 @@ export default function SettingsPage() {
       </section>
 
       <section className="flex flex-col">
-        <SectionHeading title="Guest permissions" aside={save.isPending ? 'Saving…' : 'Saved automatically'} />
+        <SectionHeading title="Who can do what" aside={save.isPending ? 'Saving…' : null} />
         <Permission
           title="Lock the room"
-          detail={
-            value.is_locked
-              ? 'Locked. The QR code is hidden and nobody new can join.'
-              : `New people can join by scanning the QR code on the ${screenKind(state)}.`
-          }
+          detail={value.is_locked ? 'Locked. The QR code is hidden and nobody new can join.' : undefined}
           checked={value.is_locked}
           onChange={(locked) => change({ is_locked: locked })}
         />
         <Permission
-          title="Allow song additions"
-          detail={
-            value.allow_song_additions
-              ? 'Guests can add songs. Individual blocks still apply.'
-              : 'Paused for guests. You can still add songs.'
-          }
+          title="Guests can add songs"
+          detail={value.allow_song_additions ? undefined : 'Paused for guests. You can still add songs.'}
           checked={value.allow_song_additions}
           onChange={(allow) => change({ allow_song_additions: allow })}
         />
         <Permission
-          title="Let guests skip songs"
-          detail={
-            value.guests_can_skip
-              ? 'On. Guests can skip the current song.'
-              : 'Off. Only you and the singer can skip their song.'
-          }
+          title="Guests can skip songs"
+          detail={value.guests_can_skip ? undefined : 'Only you and the singer can skip a song.'}
           checked={value.guests_can_skip}
           onChange={(allow) => change({ guests_can_skip: allow })}
         />
@@ -146,24 +134,19 @@ export default function SettingsPage() {
       </section>
 
       <section className="flex flex-col gap-3">
-        <SectionHeading title="Playback" />
+        <SectionHeading title="Screen" />
         <p className="text-[14px] leading-[1.45] text-muted">
-          Videos play on one screen: a TV, laptop, tablet or spare phone. Keep that browser tab open and the screen
-          awake; it may need one tap to start the sound. Connecting another screen moves playback there.
+          Videos play on one screen. Keep its browser tab open and the device awake.
         </p>
         <Permission
           title="Side panel"
-          detail={value.show_side_strip ? 'On. The side panel is visible.' : 'Off. The side panel is hidden.'}
+          detail={value.show_side_strip ? undefined : 'Hidden on the screen.'}
           checked={value.show_side_strip}
           onChange={(show) => change({ show_side_strip: show })}
         />
         <Permission
           title="Scoring"
-          detail={
-            value.scoring_enabled
-              ? 'On. Each singer gets a score after their song.'
-              : 'Off. The next song starts right away.'
-          }
+          detail={value.scoring_enabled ? undefined : 'Off. The next song starts right away.'}
           checked={value.scoring_enabled}
           onChange={(on) => change({ scoring_enabled: on })}
         />
@@ -177,9 +160,6 @@ export default function SettingsPage() {
                 {value.scoring_volume === 0 ? 'Off' : `${value.scoring_volume}%`}
               </span>
             </div>
-            <p className="text-[14px] leading-[1.45] text-muted">
-              Music and cheers on the {screenKind(state)} while it shows each singer’s score.
-            </p>
             <input
               id="scoring-volume"
               type="range"
@@ -193,9 +173,7 @@ export default function SettingsPage() {
           </div>
         )}
         <ButtonLink to={`${base}/invite/tv`} variant="secondary" icon={icons.monitorSettings}>
-          {state.display_connected
-            ? 'Switch display'
-            : 'Set up a display'}
+          {state.display_connected ? 'Switch screen' : 'Connect a screen'}
         </ButtonLink>
       </section>
 

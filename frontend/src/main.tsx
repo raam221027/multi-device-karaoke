@@ -19,12 +19,9 @@ import MakeHostPage from './pages/host/MakeHostPage.tsx'
 import RemoveGuestPage from './pages/host/RemoveGuestPage.tsx'
 import SettingsPage from './pages/host/SettingsPage.tsx'
 import TvInvitePage from './pages/host/TvInvitePage.tsx'
-import GuestRoomPage from './pages/room/GuestRoomPage.tsx'
 import LivePage from './pages/room/LivePage.tsx'
 import QueuePage from './pages/room/QueuePage.tsx'
-import RemoveSongPage from './pages/room/RemoveSongPage.tsx'
 import SearchPage from './pages/room/SearchPage.tsx'
-import SkipPage from './pages/room/SkipPage.tsx'
 
 const queryClient = new QueryClient()
 
@@ -33,9 +30,7 @@ const queryClient = new QueryClient()
 const songRoutes = (
   <>
     <Route index element={<LivePage />} />
-    <Route path="skip" element={<SkipPage />} />
     <Route path="queue" element={<QueuePage />} />
-    <Route path="queue/:itemId/remove" element={<RemoveSongPage />} />
     <Route path="search" element={<SearchPage />} />
   </>
 )
@@ -61,7 +56,7 @@ createRoot(document.getElementById('root')!).render(
           </Route>
           <Route path="/room/:roomId" element={<RoomLayout role="guest" />}>
             {songRoutes}
-            <Route path="room" element={<GuestRoomPage />} />
+            <Route path="room" element={<Navigate to=".." replace />} />
           </Route>
           <Route path="/display" element={<DisplayPage />} />
           <Route path="/privacy" element={<PrivacyPage />} />

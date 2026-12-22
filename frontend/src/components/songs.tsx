@@ -12,11 +12,14 @@ export function QueueRow({
   meId,
   leading,
   trailing,
+  wait,
 }: {
   item: QueueItem
   meId: number
   leading?: ReactNode
   trailing?: ReactNode
+  /** "in 8 min": when this song should start. */
+  wait?: string | null
 }) {
   return (
     <div className="flex items-center gap-[11px] border-b border-line py-[13px]">
@@ -25,7 +28,10 @@ export function QueueRow({
       <div className="flex min-w-0 flex-1 flex-col gap-[5px]">
         <p className="truncate text-[15px]">{songName(item)}</p>
         <p className="truncate text-[13px] text-muted">{songMeta(item)}</p>
-        <p className="text-[13px] text-accent">{labelFor(item.added_by, meId)}</p>
+        <p className="text-[13px] text-accent">
+          {labelFor(item.added_by, meId)}
+          {wait && <span className="text-muted"> · {wait}</span>}
+        </p>
       </div>
       {trailing}
     </div>
@@ -69,19 +75,11 @@ function thumbnail(item: QueueItem): string {
 }
 
 /**
- * The live song: who's on the mic, a preview of what the TV is playing with
- * progress, and the song title.
+ * The live song as a "now playing" card: who is on the mic, the song with its
+ * thumbnail, and progress. It is a status readout, not a player: the video
+ * plays on the TV display.
  */
-export function NowSinging({
-  state,
-  elapsed,
-  onTogglePause,
-}: {
-  state: RoomState
-  elapsed: number
-  /** Host only: the centre badge pauses/resumes the TV. */
-  onTogglePause?: () => void
-}) {
+export function NowSinging({ state, elapsed }: { state: RoomState; elapsed: number }) {
   const current = state.queue.current!
   const paused = state.room.playback_status === 'paused'
   const duration = current.duration_seconds ?? 0
@@ -89,58 +87,39 @@ export function NowSinging({
   const { isKaraoke } = parseSongTitle(current.title)
   const artist = songArtist(current)
 
-  const badge = (
-    <span className="flex size-12 items-center justify-center rounded-full bg-[rgba(16,17,21,0.8)]">
-      <Icon src={paused ? icons.playBadge : icons.pauseBadge} size={24} />
-    </span>
-  )
-
   return (
-    <section className="flex flex-col gap-[14px]">
+    <section className="flex flex-col gap-4 rounded-2xl bg-surface p-4">
       <div className="flex items-center gap-3">
         <Avatar id={current.added_by.id} name={current.added_by.display_name} size={44} />
-        <div className="flex min-w-0 flex-1 flex-col gap-1">
-          <p className="text-[13px] font-semibold text-accent">ON THE MIC</p>
-          <p className="truncate text-[22px] font-bold">{labelFor(current.added_by, state.me.id)}</p>
+        <div className="flex min-w-0 flex-1 flex-col gap-0.5">
+          <p className="text-[12px] font-bold tracking-[0.08em] text-accent">{paused ? 'PAUSED' : 'ON THE MIC'}</p>
+          <p className="truncate text-[20px] font-bold">{labelFor(current.added_by, state.me.id)}</p>
         </div>
         <Icon src={icons.micVocal} size={25} />
       </div>
 
-      <div className="relative h-[197px] overflow-hidden rounded-[10px] bg-screen">
-        <img src={thumbnail(current)} alt="" className="absolute inset-0 size-full object-cover" />
-        <div className="absolute inset-0 bg-black/40" />
-        <div className="absolute top-3 left-3 flex items-center gap-[5px]">
-          <Icon src={icons.youtube} size={19} />
-          <span className="text-[12px] font-semibold text-white">
-            YouTube · {state.display_connected ? 'playing on the TV' : 'waiting for the TV'}
-          </span>
-        </div>
-        <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2">
-          {onTogglePause ? (
-            <button type="button" onClick={onTogglePause} aria-label={paused ? 'Resume' : 'Pause'}>
-              {badge}
-            </button>
-          ) : (
-            badge
-          )}
-        </div>
-        <div className="absolute inset-x-3 bottom-3 flex items-center gap-2.5">
-          <Icon src={paused ? icons.playSmall : icons.pauseSmall} size={14} />
-          <span className="text-[12px] text-white tabular-nums">
-            {formatDuration(elapsed)} / {formatDuration(current.duration_seconds)}
-          </span>
-          <div className="flex h-[3px] flex-1 bg-white/40" role="progressbar" aria-valuenow={Math.round(progress * 100)}>
-            <div className="h-full bg-accent" style={{ width: `${progress * 100}%` }} />
-          </div>
-          <Icon src={icons.maximize} size={14} />
+      <div className="flex items-center gap-3.5">
+        <img src={thumbnail(current)} alt="" className="size-[72px] shrink-0 rounded-xl bg-screen object-cover" />
+        <div className="flex min-w-0 flex-1 flex-col gap-1">
+          <h2 className="line-clamp-2 text-[18px] leading-[1.2] font-bold">{songName(current)}</h2>
+          <p className="truncate text-[14px] text-muted">
+            {[artist ?? current.channel_title, isKaraoke && 'Karaoke version'].filter(Boolean).join(' · ')}
+          </p>
         </div>
       </div>
 
-      <div className="flex flex-col gap-1">
-        <h2 className="truncate text-[23px] font-bold">{songName(current)}</h2>
-        <p className="truncate text-[14px] text-muted">
-          {[artist ?? current.channel_title, isKaraoke && 'Karaoke version', 'YouTube'].filter(Boolean).join(' · ')}
-        </p>
+      <div className="flex flex-col gap-1.5">
+        <div className="h-1 overflow-hidden rounded-full bg-surface-2" role="progressbar" aria-valuenow={Math.round(progress * 100)}>
+          <div className="h-full rounded-full bg-accent" style={{ width: `${progress * 100}%` }} />
+        </div>
+        <div className="flex items-center justify-between text-[12px] text-muted tabular-nums">
+          <span>{formatDuration(elapsed)}</span>
+          <span className="flex items-center gap-1.5">
+            <span className={`size-1.5 rounded-full ${state.display_connected ? 'bg-accent' : 'bg-danger'}`} />
+            {state.display_connected ? 'Playing on the screen' : 'No screen connected'}
+          </span>
+          <span>{formatDuration(current.duration_seconds)}</span>
+        </div>
       </div>
     </section>
   )

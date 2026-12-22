@@ -43,7 +43,7 @@ export default function TvInvitePage() {
     <Screen>
       <PageHeading
         eyebrow={screen ? 'Switch screens' : 'Invite on a bigger screen'}
-        title={screen ? 'Move the show.' : 'Give the QR a stage.'}
+        title={screen ? 'Move the screen' : 'Show on a screen'}
       />
       <Lead>
         Use a TV, tablet, laptop or a spare phone with a web browser. It plays the videos. Your phone stays in charge.

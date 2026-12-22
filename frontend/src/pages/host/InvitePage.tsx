@@ -15,7 +15,7 @@ export default function InvitePage() {
 
   return (
     <Screen>
-      <PageHeading eyebrow="Room created" title="You’re the host." />
+      <PageHeading eyebrow="Room created" title="Invite people" />
       <Lead className="text-[15px]">One room. Everyone’s phone. Invite your people and make the first song happen.</Lead>
 
       <section className="flex flex-col items-center gap-[14px] rounded-[20px] bg-surface p-5 text-center">
@@ -70,10 +70,6 @@ export default function InvitePage() {
           Guests choose a name and join. No download or sign-up needed.
         </p>
       </div>
-
-      <ButtonLink to={base} variant="secondary" icon={icons.arrowRight}>
-        Go to live room
-      </ButtonLink>
     </Screen>
   )
 }

@@ -1,13 +1,26 @@
-import type { ReactNode } from 'react'
-import { Avatar, PageHeading } from '../components/ui'
+import { useState, type ReactNode } from 'react'
+import * as icons from '../assets/icons'
+import { Avatar, Icon, PageHeading } from '../components/ui'
 import { BADGES, SUPPORT, SUPPORTERS, TOP_COUNT, type Badge } from '../lib/support'
-import { CONTACT_EMAIL } from '../lib/share'
 
 const SPENDING = [
-  ['Servers', 'The app, the database and the live room connection run all night, every night.'],
-  ['Song search', 'Looking up karaoke videos, and the domain and email behind videokehan.com.'],
-  ['My time', 'Fixing bugs and building what you ask for, as a solo developer. And the coffee.'],
+  ['Servers', 'The app, the database, and the live room run smoothly all night, every night.'],
+  ['Domain', 'Keeping the videokehan.com domain name and email up and running.'],
+  ['New features & bug fixes', 'Helping me squash bugs faster and build the features you request—fueled by late-night coffee.'],
 ]
+
+type MethodId = 'gcash' | 'coffee' | 'wise'
+
+/** Filipino visitors get GCash open first; everyone else gets the card option. */
+function inPhilippines(): boolean {
+  try {
+    const zone = Intl.DateTimeFormat().resolvedOptions().timeZone
+    const languages = navigator.languages?.length ? navigator.languages : [navigator.language]
+    return zone === 'Asia/Manila' || languages.some((l) => /^(fil|tl)\b/i.test(l))
+  } catch {
+    return false
+  }
+}
 
 function BadgePill({ badge }: { badge: Badge }) {
   const { label, className } = BADGES[badge]
@@ -34,11 +47,44 @@ function Step({ n, children }: { n: number; children: ReactNode }) {
   )
 }
 
-function Way({ title, children }: { title: string; children: ReactNode }) {
+/** One way to give: a tappable row that opens its steps. Only one is open at a time. */
+function Method({
+  id,
+  title,
+  hint,
+  open,
+  onToggle,
+  children,
+}: {
+  id: MethodId
+  title: string
+  hint: string
+  open: boolean
+  onToggle: (id: MethodId) => void
+  children: ReactNode
+}) {
   return (
-    <div className="flex flex-col gap-3 rounded-2xl border border-line bg-surface p-4">
-      <h3 className="text-[16px] font-bold">{title}</h3>
-      {children}
+    <div className={`rounded-2xl border bg-surface hover:border-accent ${open ? 'border-accent' : 'border-line'}`}>
+      <button
+        type="button"
+        aria-expanded={open}
+        aria-controls={`method-${id}`}
+        onClick={() => onToggle(id)}
+        className="relative flex min-h-14 w-full items-center justify-center p-4 text-center"
+      >
+        <span className="flex min-w-0 flex-col px-8">
+          <span className="text-[16px] font-bold">{title}</span>
+          <span className="text-[13px] text-muted">{hint}</span>
+        </span>
+        <span className={`absolute right-4 shrink-0 transition-transform ${open ? 'rotate-90' : ''}`}>
+          <Icon src={icons.chevronRight} size={18} />
+        </span>
+      </button>
+      {open && (
+        <div id={`method-${id}`} className="flex flex-col gap-4 px-4 pb-4">
+          {children}
+        </div>
+      )}
     </div>
   )
 }
@@ -46,11 +92,25 @@ function Way({ title, children }: { title: string; children: ReactNode }) {
 const linkButton =
   'flex h-[52px] items-center justify-center rounded-2xl bg-accent px-4 text-[15px] font-bold text-accent-ink hover:brightness-105'
 
-/** /support: why the app asks for help, where it goes, how to give, and who already did. */
+/** /support: why the app asks for help, how to give, where it goes, and who already did. */
 export default function SupportPage() {
   const top = SUPPORTERS.slice(0, TOP_COUNT)
   const rest = SUPPORTERS.slice(TOP_COUNT)
-  const hasWay = SUPPORT.coffeeUrl || SUPPORT.gcashQr || SUPPORT.wiseUrl
+
+  // Rows in a fixed order (GCash, card, Wise); only the one that starts open depends on the visitor.
+  const available: MethodId[] = [
+    ...(SUPPORT.gcashQr ? (['gcash'] as const) : []),
+    ...(SUPPORT.coffeeUrl ? (['coffee'] as const) : []),
+    ...(SUPPORT.wiseUrl ? (['wise'] as const) : []),
+  ]
+  const first: MethodId | null =
+    inPhilippines() && available.includes('gcash')
+      ? 'gcash'
+      : available.includes('coffee')
+        ? 'coffee'
+        : (available[0] ?? null)
+  const [open, setOpen] = useState<MethodId | null>(first)
+  const toggle = (id: MethodId) => setOpen((current) => (current === id ? null : id))
 
   return (
     <main className="mx-auto flex min-h-screen max-w-md flex-col gap-7 px-5 py-6 lg:max-w-2xl">
@@ -62,6 +122,56 @@ export default function SupportPage() {
         the servers running, or just share it with your next barkada or family party.
       </p>
 
+      <Section title="Choose how to support">
+        {available.length === 0 && <p className="text-[14px] text-muted">Ways to support are coming soon.</p>}
+
+        {SUPPORT.gcashQr && (
+          <Method id="gcash" title="GCash or Maya" hint="Scan a QR code" open={open === 'gcash'} onToggle={toggle}>
+            <ol className="flex flex-col gap-2.5">
+              <Step n={1}>Open GCash, Maya or a bank app and scan this QR code.</Step>
+              <Step n={2}>Send any amount, and write the name you want on the supporters list in the message.</Step>
+              <Step n={3}>I check my GCash and add you to the list.</Step>
+            </ol>
+            <img src={SUPPORT.gcashQr} alt="GCash and Maya QR code" className="mx-auto w-64 rounded-2xl" />
+            <p className="text-[13px] leading-[1.45] text-muted">
+              On your phone? You can’t scan your own screen.{' '}
+              <a href={SUPPORT.gcashQr} download="videokehan-gcash-qr.jpg" className="text-accent">
+                Save the QR
+              </a>
+              , then in GCash tap <span className="font-bold text-ink">Scan QR</span> and upload it from your photos.
+            </p>
+          </Method>
+        )}
+
+        {SUPPORT.coffeeUrl && (
+          <Method id="coffee" title="Buy me a coffee" hint="Card or PayPal" open={open === 'coffee'} onToggle={toggle}>
+            <ol className="flex flex-col gap-2.5">
+              <Step n={1}>Tap the button and pick an amount. Any amount helps.</Step>
+              <Step n={2}>Write the name you want shown on the supporters list in the message.</Step>
+            </ol>
+            <a href={SUPPORT.coffeeUrl} target="_blank" rel="noopener noreferrer" className={linkButton}>
+              Buy me a coffee
+            </a>
+          </Method>
+        )}
+
+        {SUPPORT.wiseUrl && (
+          <Method id="wise" title="Wise" hint="Send from abroad" open={open === 'wise'} onToggle={toggle}>
+            <ol className="flex flex-col gap-2.5">
+              <Step n={1}>Open the link and choose the amount and your currency.</Step>
+              <Step n={2}>Put the name you want shown in the reference.</Step>
+            </ol>
+            <a href={SUPPORT.wiseUrl} target="_blank" rel="noopener noreferrer" className={linkButton}>
+              Send with Wise
+            </a>
+          </Method>
+        )}
+
+        <p className="text-[13px] leading-[1.45] text-muted">
+          I add supporters to the list by hand, so it can take a day or two to show up.
+        </p>
+      </Section>
+
       <Section title="Where your support goes">
         <ul className="flex flex-col gap-3">
           {SPENDING.map(([title, text]) => (
@@ -71,55 +181,6 @@ export default function SupportPage() {
             </li>
           ))}
         </ul>
-      </Section>
-
-      <Section title="How to support">
-        {!hasWay && <p className="text-[14px] text-muted">Ways to support are coming soon.</p>}
-
-        {SUPPORT.coffeeUrl && (
-          <Way title="Buy me a coffee">
-            <ol className="flex flex-col gap-2.5">
-              <Step n={1}>Tap the button and pick an amount. Any amount helps.</Step>
-              <Step n={2}>Write the name you want shown on the supporters list in the message.</Step>
-            </ol>
-            <a href={SUPPORT.coffeeUrl} target="_blank" rel="noopener noreferrer" className={linkButton}>
-              Buy me a coffee
-            </a>
-          </Way>
-        )}
-
-        {SUPPORT.gcashQr && (
-          <Way title="GCash or Maya">
-            <ol className="flex flex-col gap-2.5">
-              <Step n={1}>Open GCash, Maya or a bank app and scan this QR code.</Step>
-              <Step n={2}>Send any amount.</Step>
-              <Step n={3}>
-                Email your name and a screenshot to{' '}
-                <a href={`mailto:${CONTACT_EMAIL}`} className="text-accent">
-                  {CONTACT_EMAIL}
-                </a>{' '}
-                so I can add you to the list.
-              </Step>
-            </ol>
-            <img src={SUPPORT.gcashQr} alt="GCash and Maya QR code" className="mx-auto w-64 rounded-2xl" />
-          </Way>
-        )}
-
-        {SUPPORT.wiseUrl && (
-          <Way title="Wise (from abroad)">
-            <ol className="flex flex-col gap-2.5">
-              <Step n={1}>Open the link and choose the amount and your currency.</Step>
-              <Step n={2}>Put the name you want shown in the reference.</Step>
-            </ol>
-            <a href={SUPPORT.wiseUrl} target="_blank" rel="noopener noreferrer" className={linkButton}>
-              Send with Wise
-            </a>
-          </Way>
-        )}
-
-        <p className="text-[13px] leading-[1.45] text-muted">
-          I add supporters to the list by hand, so it can take a day or two to show up.
-        </p>
       </Section>
 
       <Section title="Top supporters">

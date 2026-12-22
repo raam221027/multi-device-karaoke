@@ -432,6 +432,22 @@ export default function HomePage() {
 
       <DemoDialog ref={demo} />
 
+      <Link
+        to="/support"
+        className="flex items-center gap-4 rounded-2xl border border-line bg-surface p-4 hover:border-accent"
+      >
+        <span className="flex size-11 shrink-0 items-center justify-center rounded-full bg-peach text-[22px]" aria-hidden>
+          ☕
+        </span>
+        <span className="flex flex-1 flex-col gap-0.5">
+          <span className="text-[16px] font-bold">Support Videokehan</span>
+          <span className="text-[14px] leading-[1.35] text-muted">
+            Made by one Filipino developer. Your coffee keeps the servers on.
+          </span>
+        </span>
+        <Icon src={icons.chevronRight} size={20} />
+      </Link>
+
       <ServerWarning />
       <p className="text-center text-[12px] leading-[1.45] text-muted">Karaoke videos powered by YouTube</p>
       <ContactFooter />

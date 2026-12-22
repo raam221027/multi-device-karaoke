@@ -3,6 +3,7 @@ import { useEffect, useImperativeHandle, useRef, useState, type FormEvent, type 
 import { Link, useLocation, useNavigate } from 'react-router-dom'
 import landingPhoto from '../assets/landing-page.jpg'
 import * as icons from '../assets/icons'
+import InstallApp from '../components/InstallApp'
 import { Button, ButtonLink, ErrorText, Icon, TextInput } from '../components/ui'
 import { api, getToken } from '../lib/api'
 import { createRoom, errorMessage, getMe, normalizeCode } from '../lib/rooms'
@@ -322,14 +323,6 @@ export default function HomePage() {
           <Icon src={icons.micBrand} size={34} />
           <span className="text-[25px] font-extrabold">Videokehan</span>
         </div>
-        <button
-          type="button"
-          onClick={() => demo.current?.open()}
-          className="flex items-center gap-0.5 py-2 text-[14px] text-muted hover:text-ink"
-        >
-          How it works
-          <Icon src={icons.chevronRight} size={16} />
-        </button>
       </header>
 
       {notice && <p className="rounded-xl bg-surface p-3 text-center text-[14px] text-muted">{notice}</p>}
@@ -337,7 +330,7 @@ export default function HomePage() {
       {/* The photo has the "Your friends. Your songs. Your Videokehan." badge built in. */}
       <img
         src={landingPhoto}
-        alt="Friends singing karaoke together. Your friends. Your songs. Your Videokehan."
+        alt="Friends singing karaoke together."
         className="aspect-[1000/634] w-full rounded-3xl object-cover"
       />
 
@@ -346,9 +339,6 @@ export default function HomePage() {
           <span className="text-accent">Birit</span> starts here.
           
         </h1>
-        <p className="text-[15px] leading-[1.45] text-muted">
-         Any Day. Any Song. Anytime.
-        </p>
       </div>
 
       <ResumeSession />
@@ -376,7 +366,16 @@ export default function HomePage() {
           </Button>
         )}
 
-        {mode === 'join' ? (
+        <div className="grid grid-cols-2 gap-2.5">
+          <Button variant="secondary" onClick={() => setMode('join')} aria-expanded={mode === 'join'}>
+            Enter code
+          </Button>
+          <ButtonLink to="/scan" variant="secondary" icon={icons.scanQr}>
+            Scan QR
+          </ButtonLink>
+        </div>
+
+        {mode === 'join' && (
           <form onSubmit={onJoin} className="flex flex-col gap-2.5">
             <TextInput
               value={code}
@@ -389,52 +388,52 @@ export default function HomePage() {
               autoFocus
               className="text-center font-bold tracking-[0.3em] uppercase"
             />
-            <Button type="submit" variant="secondary" disabled={normalizeCode(code).length !== 6}>
+            <Button type="submit" disabled={normalizeCode(code).length !== 6}>
               Join room
             </Button>
           </form>
-        ) : (
-          <Button variant="secondary" onClick={() => setMode('join')}>
-            Join with a room code
-          </Button>
         )}
 
-        <ButtonLink to="/scan" variant="secondary" icon={icons.scanQr}>
-          Scan QR to join
-        </ButtonLink>
-
-        {/* No TV? A spare phone, tablet or laptop can play the videos instead. */}
+        {/* The app needs two devices: this phone is the remote, another one plays the videos. */}
         <Link
           to="/display"
           state={{ asScreen: true }}
-          className="flex items-center gap-4 rounded-2xl border border-line bg-surface p-4 hover:border-accent"
+          className="flex items-center gap-4 rounded-2xl border border-accent/60 bg-surface p-4 hover:border-accent"
         >
           <Icon src={icons.monitorLime} size={36} />
           <span className="flex flex-1 flex-col gap-0.5">
-            <span className="text-[16px] font-bold">Got a TV or laptop?</span>
-            <span className="text-[14px] text-muted">Use this device as your karaoke screen</span>
+            <span className="text-[16px] font-bold">Set up your screen</span>
+            <span className="text-[14px] leading-[1.35] text-muted">
+              Use your other device, like a TV, laptop or another phone, to show the karaoke videos.
+            </span>
           </span>
           <Icon src={icons.chevronRight} size={20} />
         </Link>
 
-        <p className="text-center text-[14px] leading-[1.45] text-muted">No downloads. No account needed to join.</p>
+        <InstallApp />
+
+        <p className="text-center text-[14px] leading-[1.45] text-muted">No account needed to join.</p>
       </div>
 
-      {/* Each connector line runs from this circle's edge to the next one's. */}
-      <ol className="grid grid-cols-3 pt-2 text-[13px]">
-        {['Create a room', 'Invite your friends', 'Sing together'].map((step, i) => (
-          <li key={step} className="relative flex flex-col items-center gap-2 text-center">
-            {i > 0 && <span aria-hidden className="absolute top-[18px] right-[calc(50%+26px)] left-[calc(-50%+26px)] h-px bg-line" />}
-            <span className="flex size-9 items-center justify-center rounded-full bg-accent font-bold text-accent-ink">0{i + 1}</span>
-            <span>{step}</span>
-          </li>
-        ))}
-      </ol>
+      <button
+        type="button"
+        onClick={() => demo.current?.open()}
+        aria-label="Watch how it works"
+        className="relative aspect-[1680/800] w-full overflow-hidden rounded-3xl border border-line"
+      >
+        <img src="/demo-wide-poster.jpg" alt="" className="size-full object-cover" />
+        <span className="absolute inset-0 flex flex-col items-center justify-center gap-2 bg-black/45">
+          <span className="flex size-14 items-center justify-center rounded-full bg-accent">
+            <Icon src={icons.playOnAccent} size={28} />
+          </span>
+          <span className="text-[15px] font-bold">See how it works</span>
+        </span>
+      </button>
 
       <DemoDialog ref={demo} />
 
       <ServerWarning />
-      <p className="text-center text-[12px] leading-[1.45] text-muted">Karaoke videos powered by YouTube · Browser-based</p>
+      <p className="text-center text-[12px] leading-[1.45] text-muted">Karaoke videos powered by YouTube</p>
       <ContactFooter />
     </main>
   )

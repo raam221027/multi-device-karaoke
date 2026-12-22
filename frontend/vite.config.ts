@@ -8,14 +8,27 @@ import { defineConfig } from 'vite'
 // are proxied to Laravel so local dev mirrors the single-domain production setup.
 const backend = 'http://127.0.0.1:8000'
 
-/** This machine's LAN address, so QR codes shown on a localhost page still work on phones. */
+/** Adapters that only exist inside this PC (WSL, Hyper-V, Docker, VPNs): phones can't reach them. */
+const VIRTUAL_ADAPTER = /vethernet|wsl|hyper-v|virtualbox|vmware|vbox|docker|loopback|tailscale|zerotier|vpn|tap/i
+
+/**
+ * This machine's LAN address, so QR codes shown on a localhost page still work on phones.
+ * Real adapters beat virtual ones, and home-network ranges (192.168.x, 10.x) beat the rest.
+ */
 function lanHost(): string {
-  for (const addresses of Object.values(networkInterfaces())) {
+  const found: { address: string; real: boolean; home: boolean }[] = []
+  for (const [name, addresses] of Object.entries(networkInterfaces())) {
     for (const address of addresses ?? []) {
-      if (address.family === 'IPv4' && !address.internal) return address.address
+      if (address.family !== 'IPv4' || address.internal) continue
+      found.push({
+        address: address.address,
+        real: !VIRTUAL_ADAPTER.test(name),
+        home: /^(192\.168\.|10\.)/.test(address.address),
+      })
     }
   }
-  return ''
+  const rank = (a: (typeof found)[number]) => (a.real ? 2 : 0) + (a.home ? 1 : 0)
+  return found.sort((x, y) => rank(y) - rank(x))[0]?.address ?? ''
 }
 
 // https://vite.dev/config/

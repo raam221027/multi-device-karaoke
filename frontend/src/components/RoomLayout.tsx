@@ -38,7 +38,7 @@ function BottomNav({ base, tabs }: { base: string; tabs: Tab[] }) {
 
   return (
     <nav className="fixed inset-x-0 bottom-0 z-10 border-t border-line bg-surface">
-      <ul className="mx-auto flex max-w-md items-start justify-between px-3 pt-2.5 pb-[max(18px,env(safe-area-inset-bottom))]">
+      <ul className="mx-auto flex max-w-md items-start justify-between lg:max-w-2xl px-3 pt-2.5 pb-[max(18px,env(safe-area-inset-bottom))]">
         {tabs.map((tab) => {
           const isActive = tab.key === active
           return (
@@ -103,7 +103,7 @@ export default function RoomLayout({ role }: { role: 'host' | 'guest' }) {
   return (
     <RoomContext.Provider value={{ state, roomId: state.room.id, base, isHost }}>
       <UndoProvider roomId={state.room.id}>
-        <div className="mx-auto min-h-screen max-w-md pb-[96px]">
+        <div className="mx-auto min-h-screen max-w-md pb-[96px] lg:max-w-2xl">
           <Outlet />
         </div>
         <BottomNav base={base} tabs={isHost ? HOST_TABS : GUEST_TABS} />

@@ -5,7 +5,7 @@ import { avatarColor, initials } from '../lib/format'
 /** Centered single column, for pages outside a room (home, join, loading). */
 export function Page({ children }: { children: ReactNode }) {
   return (
-    <main className="mx-auto flex min-h-screen max-w-md flex-col justify-center gap-[22px] px-5 py-6">{children}</main>
+    <main className="mx-auto flex min-h-screen max-w-md flex-col justify-center gap-[22px] px-5 py-6 lg:max-w-2xl">{children}</main>
   )
 }
 

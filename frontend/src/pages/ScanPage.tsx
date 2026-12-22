@@ -180,7 +180,7 @@ export default function ScanPage() {
   }, [navigate])
 
   return (
-    <main className="mx-auto flex min-h-screen max-w-md flex-col gap-[22px] px-5 py-6">
+    <main className="mx-auto flex min-h-screen max-w-md flex-col gap-[22px] px-5 py-6 lg:max-w-2xl">
       <header className="flex items-center gap-3">
         <Link to="/" aria-label="Back" className="-ml-2 flex size-11 items-center justify-center rounded-full hover:bg-surface">
           <span aria-hidden className="text-[22px] leading-none">←</span>

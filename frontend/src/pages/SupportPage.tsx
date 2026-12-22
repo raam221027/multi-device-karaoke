@@ -54,7 +54,7 @@ export default function SupportPage() {
   const hasWay = SUPPORT.coffeeUrl || SUPPORT.gcashQr || SUPPORT.wiseUrl
 
   return (
-    <main className="mx-auto flex min-h-screen max-w-md flex-col gap-7 px-5 py-6">
+    <main className="mx-auto flex min-h-screen max-w-md flex-col gap-7 px-5 py-6 lg:max-w-2xl">
       <PageHeading back={{ to: '/', label: 'Videokehan' }} title="Support Videokehan" />
 
       <p className="text-[15px] leading-[1.55] text-muted">

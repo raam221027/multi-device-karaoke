@@ -73,7 +73,7 @@ export function UndoProvider({ roomId, children }: { roomId: number; children: R
   return (
     <UndoContext.Provider value={{ schedule, isPending }}>
       {children}
-      <div className="pointer-events-none fixed inset-x-0 bottom-[92px] z-20 mx-auto flex max-w-md flex-col gap-2 px-3">
+      <div className="pointer-events-none fixed inset-x-0 bottom-[92px] z-20 mx-auto flex max-w-md flex-col gap-2 px-3 lg:max-w-2xl">
         {toasts.map((toast) => (
           <div
             key={toast.key}

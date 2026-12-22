@@ -1,61 +1,93 @@
-import { useMutation, useQuery } from '@tanstack/react-query'
-import { useEffect, useImperativeHandle, useRef, useState, type FormEvent, type Ref } from 'react'
-import { Link, useLocation, useNavigate } from 'react-router-dom'
-import landingPhoto from '../assets/landing-page.jpg'
-import * as icons from '../assets/icons'
-import InstallApp from '../components/InstallApp'
-import { Button, ButtonLink, ErrorText, Icon, TextInput } from '../components/ui'
-import { api, getToken } from '../lib/api'
-import { createRoom, errorMessage, getMe, normalizeCode } from '../lib/rooms'
-import { CONTACT_EMAIL, useShare } from '../lib/share'
+import { useMutation, useQuery } from "@tanstack/react-query";
+import {
+  useEffect,
+  useImperativeHandle,
+  useRef,
+  useState,
+  type FormEvent,
+  type Ref,
+} from "react";
+import { QRCodeSVG } from "qrcode.react";
+import { Link, useLocation, useNavigate } from "react-router-dom";
+import landingPhoto from "../assets/landing-photo.jpg";
+import * as icons from "../assets/icons";
+import InstallApp from "../components/InstallApp";
+import {
+  Button,
+  ButtonLink,
+  ErrorText,
+  Icon,
+  TextInput,
+} from "../components/ui";
+import { api, getToken } from "../lib/api";
+import { createRoom, errorMessage, getMe, normalizeCode } from "../lib/rooms";
+import { detectPlatform } from "../lib/install";
+import { CONTACT_EMAIL, publicOrigin, useShare } from "../lib/share";
 
-type Health = { status: string; db: boolean; time: string }
+type Health = { status: string; db: boolean; time: string };
 
 /** Only speaks up when the server can't be reached. */
 function ServerWarning() {
   const health = useQuery({
-    queryKey: ['health'],
-    queryFn: () => api<Health>('/health'),
+    queryKey: ["health"],
+    queryFn: () => api<Health>("/health"),
     retry: false,
-  })
+  });
 
-  if (health.isPending || (health.data?.status === 'ok' && health.data.db)) return null
-  return <p className="text-center text-[13px] text-danger">Can’t reach the server right now.</p>
+  if (health.isPending || (health.data?.status === "ok" && health.data.db))
+    return null;
+  return (
+    <p className="text-center text-[13px] text-danger">
+      Can’t reach the server right now.
+    </p>
+  );
 }
 
 function ResumeSession() {
   const me = useQuery({
-    queryKey: ['me'],
+    queryKey: ["me"],
     queryFn: getMe,
     enabled: getToken() !== null,
     retry: false,
-  })
+  });
 
-  if (!me.data || me.data.room.status !== 'open' || me.data.participant.role === 'display') return null
+  if (
+    !me.data ||
+    me.data.room.status !== "open" ||
+    me.data.participant.role === "display"
+  )
+    return null;
 
-  const { room, participant } = me.data
-  const to = participant.role === 'host' ? `/host/${room.id}` : `/room/${room.id}`
+  const { room, participant } = me.data;
+  const to =
+    participant.role === "host" ? `/host/${room.id}` : `/room/${room.id}`;
 
   return (
-    <Link to={to} className="flex items-center justify-between gap-3 rounded-2xl bg-accent-soft p-4 text-[14px] text-accent">
+    <Link
+      to={to}
+      className="flex items-center justify-between gap-3 rounded-2xl bg-accent-soft p-4 text-[14px] text-accent"
+    >
       <span>
-        Back to <strong>{room.name ?? room.code}</strong> as {participant.display_name}
+        Back to <strong>{room.name ?? room.code}</strong> as{" "}
+        {participant.display_name}
       </span>
       <span aria-hidden>→</span>
     </Link>
-  )
+  );
 }
 
 // Read once per page load, so rendering stays pure.
-const YEAR = new Date().getFullYear()
+const YEAR = new Date().getFullYear();
+/** A computer is usually the screen that plays the videos; the phone is the remote. */
+const DESKTOP = detectPlatform() === "desktop";
 
 /** Clicking the email copies it and opens a Gmail draft to it in a new tab. */
 function ContactFooter() {
-  const { status, copy } = useShare()
+  const { status, copy } = useShare();
 
   return (
-    <p className="text-center text-[12px] leading-[1.45] text-muted">
-      © {YEAR} Videokehan · Contact:{' '}
+    <p className="text-center text-[12px] leading-[1.45] text-muted lg:text-[13px]">
+      © {YEAR} Videokehan · Contact:{" "}
       <a
         href={`https://mail.google.com/mail/?view=cm&to=${CONTACT_EMAIL}`}
         target="_blank"
@@ -63,43 +95,53 @@ function ContactFooter() {
         onClick={() => copy(CONTACT_EMAIL)}
         className="text-accent"
       >
-        {status === 'copied' ? 'Email copied!' : CONTACT_EMAIL}
+        {status === "copied" ? "Email copied!" : CONTACT_EMAIL}
       </a>
       <br />
       <Link to="/privacy" className="inline-block py-2 text-accent">
         Privacy
       </Link>
-      {' · '}
+      {" · "}
       <Link to="/terms" className="inline-block py-2 text-accent">
         Terms
       </Link>
     </p>
-  )
+  );
 }
 
 const DEMO_LABEL =
-  'Demo: the host creates a room and shows the QR on a display (a TV, laptop, tablet or phone), a guest joins and queues songs, ' +
-  'then the host hides the side panel, changes the scoring sound and turns scoring off'
+  "Demo: the host creates a room and shows the QR on a display (a TV, laptop, tablet or phone), a guest joins and queues songs, " +
+  "then the host hides the side panel, changes the scoring sound and turns scoring off";
 
 /** A round "jump 5 seconds" button for the touch controls, with the 5 inside the arrow. */
-function SkipButton({ icon, label, onPress }: { icon: string; label: string; onPress: () => void }) {
+function SkipButton({
+  icon,
+  label,
+  onPress,
+}: {
+  icon: string;
+  label: string;
+  onPress: () => void;
+}) {
   return (
     <button
       type="button"
       onClick={(e) => {
-        e.stopPropagation()
-        onPress()
+        e.stopPropagation();
+        onPress();
       }}
       aria-label={label}
       className="relative flex size-14 items-center justify-center rounded-full bg-black/50"
     >
       <Icon src={icon} size={34} />
-      <span className="absolute inset-0 flex items-center justify-center text-[11px] font-bold text-ink">5</span>
+      <span className="absolute inset-0 flex items-center justify-center text-[11px] font-bold text-ink">
+        5
+      </span>
     </button>
-  )
+  );
 }
 
-type DemoHandle = { open: () => void }
+type DemoHandle = { open: () => void };
 
 /**
  * A looping walkthrough of the host's phone, the TV and a guest's phone, opened
@@ -108,79 +150,87 @@ type DemoHandle = { open: () => void }
  * (the tap that opened it usually does), and muted otherwise.
  */
 function DemoDialog({ ref }: { ref: Ref<DemoHandle> }) {
-  const dialog = useRef<HTMLDialogElement>(null)
-  const big = useRef<HTMLVideoElement>(null)
-  const hideTimer = useRef<number | undefined>(undefined)
-  const [wide, setWide] = useState(false)
+  const dialog = useRef<HTMLDialogElement>(null);
+  const big = useRef<HTMLVideoElement>(null);
+  const hideTimer = useRef<number | undefined>(undefined);
+  const [wide, setWide] = useState(false);
   // Phones and tablets get YouTube-style tap controls; mouse users keep the native ones.
-  const [touch, setTouch] = useState(false)
-  const [chrome, setChrome] = useState(false)
-  const [playing, setPlaying] = useState(false)
-  const [time, setTime] = useState(0)
-  const [duration, setDuration] = useState(0)
-  const [muted, setMuted] = useState(false)
+  const [touch, setTouch] = useState(false);
+  const [chrome, setChrome] = useState(false);
+  const [playing, setPlaying] = useState(false);
+  const [time, setTime] = useState(0);
+  const [duration, setDuration] = useState(0);
+  const [muted, setMuted] = useState(false);
 
   useEffect(() => {
-    if (big.current) big.current.muted = muted
-  }, [muted, wide])
+    if (big.current) big.current.muted = muted;
+  }, [muted, wide]);
 
   /** Play from the start with sound, falling back to muted if the browser refuses. */
   function start() {
-    const video = big.current
-    if (!video) return
-    video.currentTime = 0
-    video.muted = muted
+    const video = big.current;
+    if (!video) return;
+    video.currentTime = 0;
+    video.muted = muted;
     video.play().catch(() => {
-      setMuted(true)
-      video.muted = true
-      video.play().catch(() => {})
-    })
+      setMuted(true);
+      video.muted = true;
+      video.play().catch(() => {});
+    });
   }
 
   useImperativeHandle(ref, () => ({
     open() {
-      setWide(window.matchMedia('(min-width: 768px) and (orientation: landscape)').matches)
-      setTouch(window.matchMedia('(hover: none) and (pointer: coarse)').matches)
-      dialog.current?.showModal()
+      setWide(
+        window.matchMedia("(min-width: 768px) and (orientation: landscape)")
+          .matches,
+      );
+      setTouch(
+        window.matchMedia("(hover: none) and (pointer: coarse)").matches,
+      );
+      dialog.current?.showModal();
       // After React swaps in the wide or tall video.
-      window.setTimeout(start, 0)
+      window.setTimeout(start, 0);
     },
-  }))
+  }));
 
   /** Show the tap controls, then hide them after 3s unless the video is paused. */
   function poke() {
-    setChrome(true)
-    window.clearTimeout(hideTimer.current)
+    setChrome(true);
+    window.clearTimeout(hideTimer.current);
     hideTimer.current = window.setTimeout(() => {
-      if (!big.current?.paused) setChrome(false)
-    }, 3000)
+      if (!big.current?.paused) setChrome(false);
+    }, 3000);
   }
 
   function toggleChrome() {
-    if (!chrome) return poke()
-    window.clearTimeout(hideTimer.current)
-    setChrome(false)
+    if (!chrome) return poke();
+    window.clearTimeout(hideTimer.current);
+    setChrome(false);
   }
 
   /** Jump back or ahead a few seconds, staying inside the video. */
   function skip(seconds: number) {
-    const video = big.current
-    if (!video) return
-    video.currentTime = Math.min(Math.max(video.currentTime + seconds, 0), video.duration || 0)
+    const video = big.current;
+    if (!video) return;
+    video.currentTime = Math.min(
+      Math.max(video.currentTime + seconds, 0),
+      video.duration || 0,
+    );
   }
 
   function togglePlay() {
-    const video = big.current
-    if (!video) return
-    if (video.paused) video.play().catch(() => {})
-    else video.pause()
+    const video = big.current;
+    if (!video) return;
+    if (video.paused) video.play().catch(() => {});
+    else video.pause();
   }
 
   function onClose() {
-    big.current?.pause()
-    window.clearTimeout(hideTimer.current)
-    setChrome(false)
-    setWide(false)
+    big.current?.pause();
+    window.clearTimeout(hideTimer.current);
+    setChrome(false);
+    setWide(false);
   }
 
   return (
@@ -200,21 +250,21 @@ function DemoDialog({ ref }: { ref: Ref<DemoHandle> }) {
           <div className="relative" onClick={touch ? toggleChrome : undefined}>
             <video
               ref={big}
-              key={wide ? 'wide' : 'tall'}
-              src={wide ? '/demo-wide.mp4' : '/demo.mp4'}
-              poster={wide ? '/demo-wide-poster.jpg' : '/demo-poster.jpg'}
+              key={wide ? "wide" : "tall"}
+              src={wide ? "/demo-wide.mp4" : "/demo.mp4"}
+              poster={wide ? "/demo-wide-poster.jpg" : "/demo-poster.jpg"}
               controls={!touch}
               loop
               playsInline
               aria-label={DEMO_LABEL}
               onPlay={() => {
-                setPlaying(true)
-                if (touch) poke()
+                setPlaying(true);
+                if (touch) poke();
               }}
               onPause={() => {
-                setPlaying(false)
-                window.clearTimeout(hideTimer.current)
-                setChrome(true)
+                setPlaying(false);
+                window.clearTimeout(hideTimer.current);
+                setChrome(true);
               }}
               onTimeUpdate={(e) => setTime(e.currentTarget.currentTime)}
               onDurationChange={(e) => setDuration(e.currentTarget.duration)}
@@ -224,37 +274,57 @@ function DemoDialog({ ref }: { ref: Ref<DemoHandle> }) {
             {touch && (
               <div
                 className={`absolute inset-0 flex flex-col rounded-2xl bg-black/45 transition-opacity duration-300 ${
-                  chrome ? 'opacity-100' : 'pointer-events-none opacity-0'
+                  chrome ? "opacity-100" : "pointer-events-none opacity-0"
                 }`}
               >
                 <div className="flex flex-1 items-center justify-center gap-10">
-                  <SkipButton icon={icons.rotateCcw} label="Back 5 seconds" onPress={() => { skip(-5); poke() }} />
+                  <SkipButton
+                    icon={icons.rotateCcw}
+                    label="Back 5 seconds"
+                    onPress={() => {
+                      skip(-5);
+                      poke();
+                    }}
+                  />
                   <button
                     type="button"
                     onClick={(e) => {
-                      e.stopPropagation()
-                      togglePlay()
-                      poke()
+                      e.stopPropagation();
+                      togglePlay();
+                      poke();
                     }}
-                    aria-label={playing ? 'Pause' : 'Play'}
+                    aria-label={playing ? "Pause" : "Play"}
                     className="flex size-16 items-center justify-center rounded-full bg-accent"
                   >
-                    <Icon src={playing ? icons.pauseOnAccent : icons.playOnAccent} size={28} />
+                    <Icon
+                      src={playing ? icons.pauseOnAccent : icons.playOnAccent}
+                      size={28}
+                    />
                   </button>
-                  <SkipButton icon={icons.rotateCw} label="Forward 5 seconds" onPress={() => { skip(5); poke() }} />
+                  <SkipButton
+                    icon={icons.rotateCw}
+                    label="Forward 5 seconds"
+                    onPress={() => {
+                      skip(5);
+                      poke();
+                    }}
+                  />
                 </div>
                 <div className="mx-2 mb-1 flex items-center gap-1">
                   <button
                     type="button"
                     onClick={(e) => {
-                      e.stopPropagation()
-                      setMuted(!muted)
-                      poke()
+                      e.stopPropagation();
+                      setMuted(!muted);
+                      poke();
                     }}
-                    aria-label={muted ? 'Unmute' : 'Mute'}
+                    aria-label={muted ? "Unmute" : "Mute"}
                     className="flex size-11 shrink-0 items-center justify-center"
                   >
-                    <Icon src={muted ? icons.volumeX : icons.volume} size={22} />
+                    <Icon
+                      src={muted ? icons.volumeX : icons.volume}
+                      size={22}
+                    />
                   </button>
                   <input
                     type="range"
@@ -265,8 +335,9 @@ function DemoDialog({ ref }: { ref: Ref<DemoHandle> }) {
                     aria-label="Seek"
                     onClick={(e) => e.stopPropagation()}
                     onChange={(e) => {
-                      if (big.current) big.current.currentTime = Number(e.target.value)
-                      poke()
+                      if (big.current)
+                        big.current.currentTime = Number(e.target.value);
+                      poke();
                     }}
                     className="mr-2 flex-1 accent-accent"
                   />
@@ -285,39 +356,44 @@ function DemoDialog({ ref }: { ref: Ref<DemoHandle> }) {
         </div>
       </dialog>
     </>
-  )
+  );
 }
 
 /** "Website entry": create a room (become the host) or join one by code. */
 export default function HomePage() {
-  const navigate = useNavigate()
-  const state = useLocation().state as { notice?: string; join?: boolean } | null
-  const notice = state?.notice
+  const navigate = useNavigate();
+  const state = useLocation().state as {
+    notice?: string;
+    join?: boolean;
+  } | null;
+  const notice = state?.notice;
 
   // The scan page's "Enter code instead" lands here with the code field open.
-  const [mode, setMode] = useState<'idle' | 'create' | 'join'>(state?.join ? 'join' : 'idle')
-  const [name, setName] = useState('')
-  const [code, setCode] = useState('')
-  const demo = useRef<DemoHandle>(null)
+  const [mode, setMode] = useState<"idle" | "create" | "join">(
+    state?.join ? "join" : "idle",
+  );
+  const [name, setName] = useState("");
+  const [code, setCode] = useState("");
+  const demo = useRef<DemoHandle>(null);
 
   const create = useMutation({
     mutationFn: () => createRoom(name.trim()),
     onSuccess: (session) => navigate(`/host/${session.room.id}/invite`),
-  })
+  });
 
   function onCreate(e: FormEvent) {
-    e.preventDefault()
-    create.mutate()
+    e.preventDefault();
+    create.mutate();
   }
 
   function onJoin(e: FormEvent) {
-    e.preventDefault()
-    const normalized = normalizeCode(code)
-    if (normalized) navigate(`/join/${normalized}`)
+    e.preventDefault();
+    const normalized = normalizeCode(code);
+    if (normalized) navigate(`/join/${normalized}`);
   }
 
   return (
-    <main className="mx-auto flex min-h-screen max-w-md flex-col gap-[22px] px-5 py-6">
+    <main className="mx-auto flex min-h-screen max-w-md flex-col gap-[22px] px-5 py-6 lg:max-w-2xl">
       <header className="flex items-center justify-between gap-3">
         <div className="flex items-center gap-2">
           <Icon src={icons.micBrand} size={34} />
@@ -325,26 +401,62 @@ export default function HomePage() {
         </div>
       </header>
 
-      {notice && <p className="rounded-xl bg-surface p-3 text-center text-[14px] text-muted">{notice}</p>}
+      {notice && (
+        <p className="rounded-xl bg-surface p-3 text-center text-[14px] text-muted">
+          {notice}
+        </p>
+      )}
 
-      {/* The photo has the "Your friends. Your songs. Your Videokehan." badge built in. */}
-      <img
-        src={landingPhoto}
-        alt="Friends singing karaoke together."
-        className="aspect-[1000/634] w-full rounded-3xl object-cover"
-      />
+      {/* The badge is real text on top of the photo, so its size is ours to set. */}
+      <div className="relative aspect-[1000/634] w-full overflow-hidden rounded-3xl bg-screen">
+        <img
+          src={landingPhoto}
+          alt="Friends singing karaoke together."
+          className="size-full object-cover object-[50%_35%]"
+        />
+        <p className="absolute bottom-3 left-1/2 flex w-max max-w-[92%] -translate-x-1/2 items-center gap-1.5 rounded-full bg-bg/90 px-3.5 py-2 text-[14px] font-semibold lg:text-[15px]">
+          <Icon src={icons.sparkles} size={14} />
+          Your friends. Your songs. Your Videokehan.
+        </p>
+      </div>
 
       <div className="flex flex-col gap-3">
         <h1 className="text-[30px] leading-[1.05] font-extrabold">
           <span className="text-accent">Birit</span> starts here.
-          
         </h1>
       </div>
 
       <ResumeSession />
 
       <div className="flex flex-col gap-2.5">
-        {mode === 'create' ? (
+        {DESKTOP && (
+          <>
+            <ButtonLink to="/display" state={{ asScreen: true }}>
+              Use this computer as the screen
+            </ButtonLink>
+            <div className="flex items-center gap-4 rounded-2xl border border-line bg-surface p-4">
+              <div className="shrink-0 rounded-xl bg-white p-2">
+                <QRCodeSVG
+                  value={publicOrigin()}
+                  size={88}
+                  marginSize={0}
+                  title="Open Videokehan on your phone"
+                />
+              </div>
+              <span className="flex flex-col gap-0.5">
+                <span className="text-[16px] font-bold">
+                  Run the party from your phone
+                </span>
+                <span className="text-[14px] leading-[1.35] text-muted lg:text-[15px]">
+                  Scan to open Videokehan on your phone, create a room there,
+                  and let this screen play the videos.
+                </span>
+              </span>
+            </div>
+          </>
+        )}
+
+        {mode === "create" ? (
           <form onSubmit={onCreate} className="flex flex-col gap-2.5">
             <TextInput
               value={name}
@@ -355,19 +467,33 @@ export default function HomePage() {
               autoComplete="nickname"
               autoFocus
             />
-            <ErrorText>{create.isError && errorMessage(create.error)}</ErrorText>
-            <Button type="submit" icon={icons.plusOnAccent} disabled={!name.trim() || create.isPending}>
-              {create.isPending ? 'Creating…' : 'Create room'}
+            <ErrorText>
+              {create.isError && errorMessage(create.error)}
+            </ErrorText>
+            <Button
+              type="submit"
+              icon={icons.plusOnAccent}
+              disabled={!name.trim() || create.isPending}
+            >
+              {create.isPending ? "Creating…" : "Create room"}
             </Button>
           </form>
         ) : (
-          <Button icon={icons.plusOnAccent} onClick={() => setMode('create')}>
+          <Button
+            variant={DESKTOP ? "secondary" : "primary"}
+            icon={DESKTOP ? undefined : icons.plusOnAccent}
+            onClick={() => setMode("create")}
+          >
             Create room
           </Button>
         )}
 
         <div className="grid grid-cols-2 gap-2.5">
-          <Button variant="secondary" onClick={() => setMode('join')} aria-expanded={mode === 'join'}>
+          <Button
+            variant="secondary"
+            onClick={() => setMode("join")}
+            aria-expanded={mode === "join"}
+          >
             Enter code
           </Button>
           <ButtonLink to="/scan" variant="secondary" icon={icons.scanQr}>
@@ -375,7 +501,7 @@ export default function HomePage() {
           </ButtonLink>
         </div>
 
-        {mode === 'join' && (
+        {mode === "join" && (
           <form onSubmit={onJoin} className="flex flex-col gap-2.5">
             <TextInput
               value={code}
@@ -395,24 +521,29 @@ export default function HomePage() {
         )}
 
         {/* The app needs two devices: this phone is the remote, another one plays the videos. */}
-        <Link
-          to="/display"
-          state={{ asScreen: true }}
-          className="flex items-center gap-4 rounded-2xl border border-accent/60 bg-surface p-4 hover:border-accent"
-        >
-          <Icon src={icons.monitorLime} size={36} />
-          <span className="flex flex-1 flex-col gap-0.5">
-            <span className="text-[16px] font-bold">Set up your screen</span>
-            <span className="text-[14px] leading-[1.35] text-muted">
-              Use your other device, like a TV, laptop or another phone, to show the karaoke videos.
+        {!DESKTOP && (
+          <Link
+            to="/display"
+            state={{ asScreen: true }}
+            className="flex items-center gap-4 rounded-2xl border border-accent/60 bg-surface p-4 hover:border-accent"
+          >
+            <Icon src={icons.monitorLime} size={36} />
+            <span className="flex flex-1 flex-col gap-0.5">
+              <span className="text-[16px] font-bold">Set up your screen</span>
+              <span className="text-[14px] leading-[1.35] text-muted">
+                Use your other device, like a TV, laptop or another phone, to
+                show the karaoke videos.
+              </span>
             </span>
-          </span>
-          <Icon src={icons.chevronRight} size={20} />
-        </Link>
+            <Icon src={icons.chevronRight} size={20} />
+          </Link>
+        )}
 
         <InstallApp />
 
-        <p className="text-center text-[14px] leading-[1.45] text-muted">No account needed to join.</p>
+        <p className="text-center text-[14px] leading-[1.45] text-muted lg:text-[16px]">
+          No account needed to join.
+        </p>
       </div>
 
       <button
@@ -421,7 +552,11 @@ export default function HomePage() {
         aria-label="Watch how it works"
         className="relative aspect-[1680/800] w-full overflow-hidden rounded-3xl border border-line"
       >
-        <img src="/demo-wide-poster.jpg" alt="" className="size-full object-cover" />
+        <img
+          src="/demo-wide-poster.jpg"
+          alt=""
+          className="size-full object-cover"
+        />
         <span className="absolute inset-0 flex flex-col items-center justify-center gap-2 bg-black/45">
           <span className="flex size-14 items-center justify-center rounded-full bg-accent">
             <Icon src={icons.playOnAccent} size={28} />
@@ -436,7 +571,10 @@ export default function HomePage() {
         to="/support"
         className="flex items-center gap-4 rounded-2xl border border-line bg-surface p-4 hover:border-accent"
       >
-        <span className="flex size-11 shrink-0 items-center justify-center rounded-full bg-peach text-[22px]" aria-hidden>
+        <span
+          className="flex size-11 shrink-0 items-center justify-center rounded-full bg-peach text-[22px]"
+          aria-hidden
+        >
           ☕
         </span>
         <span className="flex flex-1 flex-col gap-0.5">
@@ -449,8 +587,10 @@ export default function HomePage() {
       </Link>
 
       <ServerWarning />
-      <p className="text-center text-[12px] leading-[1.45] text-muted">Karaoke videos powered by YouTube</p>
+      <p className="text-center text-[12px] leading-[1.45] text-muted lg:text-[13px]">
+        Karaoke videos powered by YouTube
+      </p>
       <ContactFooter />
     </main>
-  )
+  );
 }

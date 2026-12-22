@@ -24,7 +24,7 @@ function Section({ title, children }: { title: string; children: ReactNode }) {
 
 function Legal({ title, children }: { title: string; children: ReactNode }) {
   return (
-    <main className="mx-auto flex max-w-xl flex-col gap-[22px] px-5 py-6">
+    <main className="mx-auto flex max-w-xl flex-col gap-[22px] px-5 py-6 lg:max-w-2xl">
       <PageHeading back={{ to: '/', label: 'Videokehan' }} title={title} />
       <p className="text-[14px] text-muted">Last updated {UPDATED}</p>
       {children}

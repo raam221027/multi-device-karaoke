@@ -331,7 +331,7 @@ function ConnectScreen({ notice: endNotice, onConnected }: { notice?: string; on
   }
 
   return (
-    <main className="mx-auto flex min-h-screen max-w-md flex-col justify-center gap-[22px] px-5 py-6">
+    <main className="mx-auto flex min-h-screen max-w-md flex-col justify-center gap-[22px] px-5 py-6 lg:max-w-2xl">
       <div className="flex items-center gap-2">
         <Link to="/" aria-label="Back to the home page" className="-ml-2 flex size-11 items-center justify-center rounded-full hover:bg-surface">
           <span aria-hidden className="text-[22px] leading-none">←</span>

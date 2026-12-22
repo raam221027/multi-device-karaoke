@@ -6,6 +6,7 @@ import { ConfirmCard, DangerTile } from '../../components/songs'
 import { Button, ErrorText, Icon, PageHeading, Screen } from '../../components/ui'
 import { listNames, plural, songName } from '../../lib/format'
 import { setToken } from '../../lib/api'
+import { showRoomEnded } from '../../lib/roomEnded'
 import { closeRoom, errorMessage } from '../../lib/rooms'
 
 function Consequence({ icon, title, detail }: { icon: string; title: string; detail: string }) {
@@ -31,6 +32,7 @@ export default function ClosePage() {
     onSuccess: () => {
       navigate('/', { replace: true, state: { notice: 'Room closed. Thanks for singing!' } })
       setToken(null)
+      showRoomEnded(roomId, 'phone')
     },
   })
 

@@ -3,6 +3,7 @@ import { Analytics } from '@vercel/analytics/react'
 import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom'
+import RoomEndedModal from './components/RoomEndedModal.tsx'
 import RoomLayout from './components/RoomLayout.tsx'
 import './index.css'
 import './lib/install.ts'
@@ -65,6 +66,7 @@ createRoot(document.getElementById('root')!).render(
           <Route path="/terms" element={<TermsPage />} />
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>
+        <RoomEndedModal />
         <Analytics />
       </BrowserRouter>
     </QueryClientProvider>

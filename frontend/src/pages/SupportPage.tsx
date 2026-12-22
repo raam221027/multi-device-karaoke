@@ -5,7 +5,6 @@ import { CONTACT_EMAIL } from '../lib/share'
 
 const SPENDING = [
   ['Servers', 'The app, the database and the live room connection run all night, every night.'],
-  ['Closer to home', 'Moving the servers near the Philippines, so the queue and controls feel instant for you.'],
   ['Song search', 'Looking up karaoke videos, and the domain and email behind videokehan.com.'],
   ['My time', 'Fixing bugs and building what you ask for, as a solo developer. And the coffee.'],
 ]
@@ -58,9 +57,9 @@ export default function SupportPage() {
       <PageHeading back={{ to: '/', label: 'Videokehan' }} title="Support Videokehan" />
 
       <p className="text-[15px] leading-[1.55] text-muted">
-        Hi, I’m {SUPPORT.developer}, a Filipino developer in the USA. I built Videokehan on my own because karaoke is
-        part of our life. It’s free to use and I want to keep it that way. If it made your night better, you can help
-        keep it running.
+        Hi, I’m {SUPPORT.developer}, a solo Filipino developer. I built Videokehan on my own because karaoke is part
+        of our life. It’s free to use and I want to keep it that way. If it made your night better, you can help keep
+        the servers running, or just share it with your next barkada or family party.
       </p>
 
       <Section title="Where your support goes">
@@ -92,7 +91,7 @@ export default function SupportPage() {
         {SUPPORT.gcashQr && (
           <Way title="GCash or Maya">
             <ol className="flex flex-col gap-2.5">
-              <Step n={1}>Open GCash or Maya and scan this QR code.</Step>
+              <Step n={1}>Open GCash, Maya or a bank app and scan this QR code.</Step>
               <Step n={2}>Send any amount.</Step>
               <Step n={3}>
                 Email your name and a screenshot to{' '}
@@ -102,7 +101,7 @@ export default function SupportPage() {
                 so I can add you to the list.
               </Step>
             </ol>
-            <img src={SUPPORT.gcashQr} alt="GCash and Maya QR code" className="mx-auto w-48 rounded-xl bg-white p-2" />
+            <img src={SUPPORT.gcashQr} alt="GCash and Maya QR code" className="mx-auto w-64 rounded-2xl" />
           </Way>
         )}
 

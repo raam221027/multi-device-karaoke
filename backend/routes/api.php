@@ -36,6 +36,10 @@ Route::middleware('throttle:room-code')->group(function () {
     Route::post('/rooms/display', [RoomController::class, 'joinAsDisplay']);
 });
 
+// Closing a room signs every device out, so a signed-out device asks this to
+// tell "the host closed it" from "you were removed".
+Route::get('/rooms/{room}/closed', [RoomController::class, 'closed'])->middleware('throttle:room-closed');
+
 // Device sessions: a Sanctum token whose ability is the participant's role.
 Route::middleware('auth:sanctum')->group(function () {
     Route::get('/me', MeController::class);

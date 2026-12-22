@@ -26,6 +26,7 @@ import {
   type DisplaySession,
 } from '../lib/display'
 import { shortSongName } from '../lib/format'
+import { showIfRoomClosed } from '../lib/roomEnded'
 import { randomScore } from '../lib/score'
 import { unlockAudio } from '../lib/scoringAudio'
 import { errorMessage, getMe, normalizeCode } from '../lib/rooms'
@@ -466,8 +467,12 @@ function JoinCode({ state, size }: { state: RoomState; size: string }) {
   )
 }
 
+// A host phone that goes quiet this long is probably gone (a locked phone also stops checking in, so it's only a hint).
+const HOST_AWAY_MINUTES = 30
+
 function Invitation({ state, onDisconnect }: { state: RoomState; onDisconnect: () => void }) {
   const { room } = state
+  const hostGone = (state.host_away_minutes ?? 0) >= HOST_AWAY_MINUTES && state.queue.upcoming.length === 0
   return (
     <main className="flex h-full flex-col justify-center overflow-y-auto bg-screen p-[6cqw]">
       <div className="flex items-center gap-[6cqw]">
@@ -478,7 +483,11 @@ function Invitation({ state, onDisconnect }: { state: RoomState; onDisconnect: (
             {publicHost()} · <span className="font-bold text-ink">{room.code}</span>
           </p>
           <p className="text-[length:max(13px,1.6cqw)] text-muted">
-            {state.queue.upcoming.length > 0 ? 'Starting the next song…' : 'Scan to join, then add a song from your phone.'}
+            {hostGone
+              ? 'The host has been away for a while. They can rejoin with the code, or disconnect this screen.'
+              : state.queue.upcoming.length > 0
+                ? 'Starting the next song…'
+                : 'Scan to join, then add a song from your phone.'}
           </p>
         </div>
         <JoinCode state={state} size="w-[28cqw] max-w-[60cqh]" />
@@ -704,8 +713,10 @@ function DisplayRoom({ session, armed, onArm, onEnd }: {
   const fresh = state.isFetchedAfterMount
   const gone = fresh && state.error instanceof ApiError && [401, 403, 404].includes(state.error.status)
   useEffect(() => {
-    if (gone) onEnd('Another screen took over, the host disconnected this one, or the room closed.')
-  }, [gone, onEnd])
+    if (!gone) return
+    void showIfRoomClosed(session.roomId, 'screen')
+    onEnd('Another screen took over, the host disconnected this one, or the room closed.')
+  }, [gone, onEnd, session.roomId])
 
   // The host handed this screen the host role (a swap): same token, now a phone.
   const navigate = useNavigate()
@@ -756,7 +767,22 @@ function DisplayRoom({ session, armed, onArm, onEnd }: {
   const fullscreen = useFullscreen(canTurn ? { on: sideways, toggle: toggleSideways } : undefined)
   const touch = isTouchScreen()
 
-  if (gone || becamePhone || !fresh || !state.data) return <p className="p-6 text-center text-muted">Connecting…</p>
+  const disconnect = () => {
+    void disconnectDisplay(session).catch(() => {})
+    onEnd('Disconnected. Enter a room code to connect again.')
+  }
+
+  // Never a dead end: if the room can't be reached, this screen can still let go of it.
+  if (gone || becamePhone || !fresh || !state.data) {
+    return (
+      <main className="flex min-h-screen flex-col items-center justify-center gap-4 bg-screen p-6 text-center">
+        <p className="text-muted">{state.isError ? 'Can’t reach the room right now. Retrying…' : 'Connecting…'}</p>
+        <button type="button" onClick={disconnect} className="h-11 px-4 text-[14px] text-accent">
+          Disconnect this screen
+        </button>
+      </main>
+    )
+  }
 
   // Browsers block sound until someone interacts with the page.
   if (!armed) {
@@ -776,11 +802,6 @@ function DisplayRoom({ session, armed, onArm, onEnd }: {
         </button>
       </Stage>
     )
-  }
-
-  const disconnect = () => {
-    void disconnectDisplay(session).catch(() => {})
-    onEnd('Disconnected. Enter a room code to connect again.')
   }
 
   // With the strip hidden, nothing shows during a song: not even the full

@@ -8,11 +8,11 @@
 export const SUPPORT = {
   developer: 'Joemar',
   /** e.g. https://buymeacoffee.com/yourname */
-  coffeeUrl: '',
+  coffeeUrl: 'https://buymeacoffee.com/videokehan',
   /** e.g. https://wise.com/pay/me/yourname */
-  wiseUrl: '',
+  wiseUrl: 'https://wise.com/pay/me/joemarq1',
   /** Put your GCash/Maya QR image in frontend/public/support/ and set e.g. '/support/gcash-qr.png' */
-  gcashQr: '',
+  gcashQr: '/support/gcash-qr.jpg',
 }
 
 export type Badge = 'legend' | 'champion' | 'coffee'

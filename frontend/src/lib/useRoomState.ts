@@ -2,6 +2,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { useEffect } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { ApiError, getToken, setToken } from './api'
+import { showIfRoomClosed } from './roomEnded'
 import { getRoomState } from './rooms'
 import type { RoomState } from './types'
 import { useRoomChannel } from './useRoomChannel'
@@ -41,10 +42,20 @@ export function useRoomState(roomId: string | undefined) {
 
   useEffect(() => {
     if (!ended) return
+    let cancelled = false
     setToken(null)
     // Drop the failed state, or rejoining this room later would hit it and bounce home again.
     queryClient.removeQueries({ queryKey: ['room', roomId] })
-    navigate('/', { replace: true, state: { notice: 'That room has ended or you are no longer in it.' } })
+    // Ask first, so a closed room gets the same thanks as the host and a removed guest gets the plain notice.
+    // A guest who left themselves is not a closed room either.
+    void (roomId ? showIfRoomClosed(roomId, 'phone') : Promise.resolve(false)).then((closed) => {
+      if (cancelled) return
+      const notice = closed ? 'Room closed. Thanks for singing!' : 'That room has ended or you are no longer in it.'
+      navigate('/', { replace: true, state: { notice } })
+    })
+    return () => {
+      cancelled = true
+    }
   }, [ended, navigate, queryClient, roomId])
 
   return query

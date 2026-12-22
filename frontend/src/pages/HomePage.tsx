@@ -432,7 +432,7 @@ export default function HomePage() {
         {DESKTOP && (
           <>
             <ButtonLink to="/display" state={{ asScreen: true }}>
-              Use this computer as the screen
+              Use this PC as the screen
             </ButtonLink>
             <div className="flex items-center gap-4 rounded-2xl border border-line bg-surface p-4">
               <div className="shrink-0 rounded-xl bg-white p-2">

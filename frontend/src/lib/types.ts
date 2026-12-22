@@ -92,6 +92,8 @@ export type RoomState = {
   me: Participant
   queue: { current: QueueItem | null; upcoming: QueueItem[] }
   display_connected: boolean
+  /** Whole minutes since a host phone last checked in; null if it never has. */
+  host_away_minutes: number | null
   server_time: string
   /** Client-side: Date.now() when this state arrived, to offset server_time. */
   fetchedAt: number

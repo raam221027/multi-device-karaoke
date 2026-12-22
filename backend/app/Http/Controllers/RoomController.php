@@ -69,6 +69,11 @@ class RoomController extends Controller
         ]);
     }
 
+    public function closed(Room $room): JsonResponse
+    {
+        return response()->json(['closed' => ! $room->isOpen()]);
+    }
+
     public function join(JoinRoomRequest $request): JsonResponse
     {
         $room = $this->findOpenRoom($request->input('code'));
@@ -236,6 +241,8 @@ class RoomController extends Controller
                 'upcoming' => QueueItemResource::collection($room->upcoming),
             ],
             'display_connected' => $participants->contains(fn (Participant $p) => $p->isDisplay()),
+            // Whole minutes since a host phone last checked in, so a screen can say the host is gone.
+            'host_away_minutes' => $this->hostAwayMinutes($participants),
             // Lets clients compute elapsed song time without trusting their own clock.
             'server_time' => now(),
         ]);
@@ -272,6 +279,14 @@ class RoomController extends Controller
         $room->close();
 
         return response()->noContent();
+    }
+
+    /** @param  \Illuminate\Support\Collection<int, Participant>  $participants */
+    private function hostAwayMinutes($participants): ?int
+    {
+        $seen = $participants->filter(fn (Participant $p) => $p->isHost())->max('last_seen_at');
+
+        return $seen ? (int) $seen->diffInMinutes(now(), true) : null;
     }
 
     private function findOpenRoom(string $code): Room

@@ -30,7 +30,7 @@ function SetupChecklist() {
   const [sheet, setSheet] = useState(false)
 
   const steps = [
-    { label: 'Connect a screen', hint: 'Play the videos on a TV or laptop', to: '', done: state.display_connected },
+    { label: 'Connect a screen', hint: queue.current || queue.upcoming.length > 0 ? 'Your song is waiting to play' : 'Play the videos on a TV or laptop', to: '', done: state.display_connected },
     { label: 'Invite your friends', hint: 'Share the QR or code', to: `${base}/invite`, done: phones(state.participants).length > 1 },
     { label: 'Add the first song', hint: 'Pick a song to start', to: `${base}/search`, done: !!queue.current || queue.upcoming.length > 0 },
   ]
@@ -156,6 +156,12 @@ export default function LivePage() {
       <p className="text-[14px] text-muted">
         {plural(phones(state.participants).length, 'person', 'people')} · {plural(queue.upcoming.length, 'song')} waiting
       </p>
+
+      {!isHost && !state.display_connected && (current || queue.upcoming.length > 0) && (
+        <p className="rounded-xl bg-surface p-3 text-center text-[14px] text-muted">
+          Waiting for the host to connect a screen.
+        </p>
+      )}
 
       {current ? (
         <NowSinging state={state} elapsed={elapsed} />

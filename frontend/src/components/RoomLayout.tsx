@@ -6,6 +6,7 @@ import { phoneBecomesDisplay } from '../lib/display'
 import { RoomContext } from '../lib/roomContext'
 import { useRoomState } from '../lib/useRoomState'
 import { UndoProvider } from './UndoToast'
+import FirstSongPrompt from './FirstSongPrompt'
 import { Icon, Loading } from './ui'
 import { useRoomTheme } from '../lib/theme'
 
@@ -108,6 +109,7 @@ export default function RoomLayout({ role }: { role: 'host' | 'guest' }) {
         <div className="mx-auto min-h-screen max-w-md pb-[96px] lg:max-w-2xl">
           <Outlet />
         </div>
+        <FirstSongPrompt />
         <BottomNav base={base} tabs={isHost ? HOST_TABS : GUEST_TABS} />
       </UndoProvider>
     </RoomContext.Provider>

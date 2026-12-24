@@ -48,11 +48,12 @@ export function useRoomState(roomId: string | undefined) {
     setToken(null)
     // Drop the failed state, or rejoining this room later would hit it and bounce home again.
     queryClient.removeQueries({ queryKey: ['room', roomId] })
+    queryClient.removeQueries({ queryKey: ['me'] })
     // Ask first, so a closed room gets the same thanks as the host and a removed guest gets the plain notice.
     // A guest who left themselves is not a closed room either.
     void (roomId ? showIfRoomClosed(roomId, 'phone') : Promise.resolve(false)).then((closed) => {
       if (cancelled) return
-      const notice = closed ? 'Room closed. Thanks for singing!' : 'That room has ended or you are no longer in it.'
+      const notice = closed ? 'Room closed. Thanks for singing!' : 'You’re no longer in that room.'
       navigate('/', { replace: true, state: { notice } })
     })
     return () => {

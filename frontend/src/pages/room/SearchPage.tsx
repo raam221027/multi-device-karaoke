@@ -319,8 +319,8 @@ export default function SearchPage() {
       {!canAdd && (
         <Note icon={icons.shieldCheck}>
           {room.allow_song_additions
-            ? 'The host has paused song adding for you. You can still browse and follow along.'
-            : 'The host has paused new songs for the room. You can still browse and follow along.'}
+            ? 'Adding songs is off for you. You can still browse.'
+            : 'Adding songs is paused. You can still browse.'}
         </Note>
       )}
 
@@ -387,13 +387,12 @@ export default function SearchPage() {
       <section className="flex flex-col gap-2 rounded-2xl bg-surface p-4">
         <p className="text-[14px]">Adding as {me.display_name} · You</p>
         <p className="text-[14px] leading-[1.45] text-muted">
-          Tap + to add a video to the end of the shared queue.{' '}
-          {isHost ? 'Guests add from their own phones.' : 'Your name shows on the TV when it’s your turn.'}
+          Tap + to add a song to the queue.
         </p>
       </section>
 
       <p className="text-[13px] leading-[1.45] text-muted">
-        Videos play on the TV display in the YouTube player. Availability may vary.
+        Videos come from YouTube.
       </p>
     </Screen>
   )

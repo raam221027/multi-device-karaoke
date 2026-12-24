@@ -131,12 +131,12 @@ export async function setPaused(roomId: number, paused: boolean): Promise<void> 
 /** Best human-readable message from an API failure. */
 export function errorMessage(error: unknown): string {
   if (error instanceof ApiError) {
-    if (error.status === 429) return 'Too many attempts. Wait a minute and try again.'
+    if (error.status === 429) return 'Too many tries. Wait a minute.'
     const body = error.body as { message?: string; errors?: Record<string, string[]> } | null
     const firstFieldError = body?.errors && Object.values(body.errors)[0]?.[0]
     return firstFieldError ?? body?.message ?? `Something went wrong (${error.status}).`
   }
-  return 'Could not reach the server. Check your connection.'
+  return 'Can’t connect. Check your internet.'
 }
 
 /** Normalize a typed code the same way the server does. */

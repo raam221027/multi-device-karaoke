@@ -115,19 +115,19 @@ export default function SettingsPage() {
         <SectionHeading title="Who can do what" aside={save.isPending ? 'Saving…' : null} />
         <Permission
           title="Lock the room"
-          detail={value.is_locked ? 'Locked. The QR code is hidden and nobody new can join.' : undefined}
+          detail={value.is_locked ? 'Locked. No one new can join.' : undefined}
           checked={value.is_locked}
           onChange={(locked) => change({ is_locked: locked })}
         />
         <Permission
           title="Guests can add songs"
-          detail={value.allow_song_additions ? undefined : 'Paused for guests. You can still add songs.'}
+          detail={value.allow_song_additions ? undefined : 'Guests can’t add songs.'}
           checked={value.allow_song_additions}
           onChange={(allow) => change({ allow_song_additions: allow })}
         />
         <Permission
           title="Guests can skip songs"
-          detail={value.guests_can_skip ? undefined : 'Only you and the singer can skip a song.'}
+          detail={value.guests_can_skip ? undefined : 'Only you and the singer can skip.'}
           checked={value.guests_can_skip}
           onChange={(allow) => change({ guests_can_skip: allow })}
         />
@@ -137,7 +137,7 @@ export default function SettingsPage() {
       <section className="flex flex-col gap-3">
         <SectionHeading title="Screen" />
         <p className="text-[14px] leading-[1.45] text-muted">
-          Videos play on one screen. Keep its browser tab open and the device awake.
+          Keep the screen’s browser open.
         </p>
         <Permission
           title="Side panel"
@@ -147,7 +147,7 @@ export default function SettingsPage() {
         />
         <Permission
           title="Scoring"
-          detail={value.scoring_enabled ? undefined : 'Off. The next song starts right away.'}
+          detail={value.scoring_enabled ? undefined : 'Off. Songs start right away.'}
           checked={value.scoring_enabled}
           onChange={(on) => change({ scoring_enabled: on })}
         />
@@ -181,7 +181,7 @@ export default function SettingsPage() {
       <section className="flex flex-col gap-3">
         <SectionHeading title="Color theme" />
         <p className="text-[14px] leading-[1.45] text-muted">
-          Everyone in the room, including the screen, sees the colors you pick.
+          Everyone in the room sees it.
         </p>
         <ThemePicker value={value.theme} onChange={(theme) => change({ theme })} />
       </section>

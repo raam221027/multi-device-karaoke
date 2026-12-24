@@ -53,7 +53,9 @@ function ResumeSession() {
     retry: false,
   });
 
+  // A cached answer can outlive the session (the room just ended): no token, no card.
   if (
+    getToken() === null ||
     !me.data ||
     me.data.room.status !== "open" ||
     me.data.participant.role === "display"
@@ -70,8 +72,7 @@ function ResumeSession() {
       className="flex items-center justify-between gap-3 rounded-2xl bg-accent-soft p-4 text-[14px] text-accent"
     >
       <span>
-        Back to <strong>{room.name ?? room.code}</strong> as{" "}
-        {participant.display_name}
+        Back to <strong>{room.name ?? room.code}</strong>
       </span>
       <span aria-hidden>→</span>
     </Link>
@@ -451,8 +452,7 @@ export default function HomePage() {
                   Run the party from your phone
                 </span>
                 <span className="text-[14px] leading-[1.35] text-muted lg:text-[15px]">
-                  Scan to open Videokehan on your phone, create a room there,
-                  and let this screen play the videos.
+                  Scan, make a room on your phone, and this screen plays the videos.
                 </span>
               </span>
             </div>
@@ -534,8 +534,7 @@ export default function HomePage() {
             <span className="flex flex-1 flex-col gap-0.5">
               <span className="text-[16px] font-bold">Set up your screen</span>
               <span className="text-[14px] leading-[1.35] text-muted">
-                Use your other device, like a TV, laptop or another phone, to
-                show the karaoke videos.
+                Use a TV, laptop or another phone to play the videos.
               </span>
             </span>
             <Icon src={icons.chevronRight} size={20} />
@@ -545,7 +544,7 @@ export default function HomePage() {
         <InstallApp />
 
         <p className="text-center text-[14px] leading-[1.45] text-muted lg:text-[16px]">
-          No account needed to join.
+          Free. No sign-up.
         </p>
       </div>
 

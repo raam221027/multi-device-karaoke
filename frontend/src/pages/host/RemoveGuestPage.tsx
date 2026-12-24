@@ -50,8 +50,8 @@ export default function RemoveGuestPage() {
           </h2>
           <p className="text-[15px] leading-[1.45] text-muted">
             {isDisplay
-              ? 'It stops playing and goes back to its connect screen. Everyone keeps their place in the queue. To move playback instead, just connect the new screen.'
-              : `${guest.display_name}’s current browser session will lose access to this room. Everyone else keeps singing.`}
+              ? 'The screen stops playing. The queue stays.'
+              : `${guest.display_name} leaves the room. Everyone else keeps singing.`}
           </p>
         </div>
 
@@ -61,15 +61,15 @@ export default function RemoveGuestPage() {
               <Icon src={icons.listMusicMuted} size={18} />
               <p className="flex-1 text-[14px] leading-[1.45] text-muted">
                 {waiting === 0
-                  ? `${guest.display_name} has no songs waiting. No songs will be removed.`
+                  ? `${guest.display_name} has no songs waiting.`
                   : `${guest.display_name}’s ${plural(waiting, 'waiting song')} will be removed.`}
-                {singing && ' The song playing now finishes first.'}
+                {singing && ' Their current song finishes first.'}
               </p>
             </div>
             <div className="flex items-start gap-2.5">
               <Icon src={icons.link} size={18} />
               <p className="flex-1 text-[14px] leading-[1.45] text-muted">
-                The invite link stays active. To stop new joins, turn on “Lock the room” in Room.
+                They can rejoin unless you lock the room.
               </p>
             </div>
           </div>
@@ -98,8 +98,8 @@ export default function RemoveGuestPage() {
       {!isDisplay && (
         <p className="text-center text-[14px] leading-[1.45] text-muted">
           {guest.can_add_songs
-            ? `Just want to stop new songs? Turn off ${guest.display_name}’s “Can add” permission instead.`
-            : `Just want to stop new songs? ${guest.display_name}’s “Can add” permission is already off.`}
+            ? 'Only want to stop their songs? Turn off “Can add” instead.'
+            : 'Their “Can add” is already off.'}
         </p>
       )}
     </Screen>

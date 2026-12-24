@@ -1,4 +1,4 @@
-import { useMutation } from '@tanstack/react-query'
+import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { useNavigate } from 'react-router-dom'
 import * as icons from '../../assets/icons'
 import { useRoom } from '../../lib/roomContext'
@@ -25,6 +25,7 @@ function Consequence({ icon, title, detail }: { icon: string; title: string; det
 export default function ClosePage() {
   const { state, roomId, base } = useRoom()
   const navigate = useNavigate()
+  const queryClient = useQueryClient()
   const { room, queue, me } = state
 
   const close = useMutation({
@@ -32,6 +33,8 @@ export default function ClosePage() {
     onSuccess: () => {
       navigate('/', { replace: true, state: { notice: 'Room closed. Thanks for singing!' } })
       setToken(null)
+      // The home page's "Back to your room" card reads this; the room is gone.
+      queryClient.removeQueries({ queryKey: ['me'] })
       showRoomEnded(roomId, 'phone')
     },
   })
@@ -57,7 +60,7 @@ export default function ClosePage() {
         }
       >
         <p className="-mt-3 text-[15px] leading-[1.45] text-muted">
-          You’re ending {room.name ?? 'this room'}, not just leaving the page.
+          This ends {room.name ?? 'the room'} for everyone.
         </p>
 
         <ul className="flex flex-col gap-5">
@@ -66,24 +69,24 @@ export default function ClosePage() {
             title="The music stops"
             detail={
               queue.current
-                ? `${queue.current.added_by.id === me.id ? 'Your' : `${queue.current.added_by.display_name}’s`} ${songName(queue.current)} will end immediately.`
-                : 'Nothing is playing right now.'
+                ? `${queue.current.added_by.id === me.id ? 'Your' : `${queue.current.added_by.display_name}’s`} ${songName(queue.current)} stops now.`
+                : 'Nothing is playing now.'
             }
           />
           <Consequence
             icon={icons.listX}
-            title={`${plural(queue.upcoming.length, 'waiting song')} ${queue.upcoming.length === 1 ? 'is' : 'are'} cleared`}
-            detail={singers.length ? `Songs from ${listNames(singers)} lose their spots.` : 'The queue is already empty.'}
+            title={`${plural(queue.upcoming.length, 'waiting song')} removed`}
+            detail={singers.length ? `From ${listNames(singers)}.` : 'The queue is empty.'}
           />
           <Consequence
             icon={icons.usersDanger}
-            title="Everyone is disconnected"
-            detail={`The ${room.code} code and invite will no longer work.`}
+            title="Everyone leaves"
+            detail={`The code ${room.code} stops working.`}
           />
         </ul>
 
         <p className="text-[14px] leading-[1.45] text-muted">
-          This can’t be undone. You can always create a new room for the next round.
+          You can always make a new room.
         </p>
       </ConfirmCard>
     </Screen>

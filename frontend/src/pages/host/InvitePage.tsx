@@ -32,7 +32,7 @@ export default function InvitePage() {
         {!room.is_locked && <p className="font-bold tracking-[0.08em] text-[38px]">{room.code}</p>}
         {room.is_locked ? (
           <p className="text-[14px] leading-[1.45] text-muted">
-            Room locked. New people can’t join until you unlock it in{' '}
+            Locked. No one new can join. Unlock in{' '}
             <Link to={`${base}/settings`} className="text-accent">
               Room settings
             </Link>
@@ -40,12 +40,12 @@ export default function InvitePage() {
           </p>
         ) : (
           <p className="text-[14px] leading-[1.45] text-muted">
-            Scan to join, or enter {room.code} at {publicHost()}
+            Scan to join, or enter the code at {publicHost()}
           </p>
         )}
         {isLocalhost && (
           <p className="text-[12px] leading-[1.45] text-danger">
-            This QR points to localhost, which phones can’t reach. Open the app with your PC’s LAN IP instead.
+            Phones can’t open this QR. Use your PC’s network address instead.
           </p>
         )}
       </section>
@@ -57,17 +57,17 @@ export default function InvitePage() {
             share({ title: room.name ?? 'Karaoke', text: `Join ${room.name ?? 'my karaoke room'} with code ${room.code}`, url })
           }
         >
-          {status === 'copied' ? 'Link copied' : status === 'failed' ? 'Couldn’t copy. Long-press the QR' : 'Share invite link'}
+          {status === 'copied' ? 'Link copied' : status === 'failed' ? 'Couldn’t copy' : 'Share invite link'}
         </Button>
         <ButtonLink to={`${base}/invite/tv`} variant="secondary" icon={icons.monitor}>
-          Show QR on TV / another screen
+          Connect a screen
         </ButtonLink>
       </div>
 
       <div className="flex items-center gap-2.5">
         <Icon src={icons.smartphone} size={20} />
         <p className="flex-1 text-[14px] leading-[1.45] text-muted">
-          Guests choose a name and join. No download or sign-up needed.
+          Guests just type a name. No sign-up.
         </p>
       </div>
     </Screen>

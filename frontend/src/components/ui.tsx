@@ -12,7 +12,7 @@ export function Page({ children }: { children: ReactNode }) {
 
 /** A room screen's scrolling content column. */
 export function Screen({ children }: { children: ReactNode }) {
-  return <div className="flex flex-col gap-[22px] px-5 py-6">{children}</div>
+  return <div className="page-in flex flex-col gap-[22px] px-5 py-6">{children}</div>
 }
 
 export function Icon({ src, size, className = '' }: { src: string; size: number; className?: string }) {
@@ -169,11 +169,15 @@ export function Toggle({
       className="flex h-11 w-12 shrink-0 items-center justify-center disabled:opacity-50"
     >
       <span
-        className={`flex h-[26px] w-11 rounded-[20px] p-[3px] transition-colors ${
-          checked ? 'justify-end bg-accent' : 'justify-start bg-line'
+        className={`flex h-[26px] w-11 rounded-[20px] p-[3px] transition-colors duration-300 ${
+          checked ? 'bg-accent' : 'bg-line'
         }`}
       >
-        <span className={`size-5 rounded-[10px] ${checked ? 'bg-accent-ink' : 'bg-muted'}`} />
+        <span
+          className={`size-5 rounded-[10px] transition-[transform,background-color] duration-300 ease-[cubic-bezier(0.32,0.72,0,1)] ${
+            checked ? 'translate-x-[18px] bg-accent-ink' : 'translate-x-0 bg-muted'
+          }`}
+        />
       </span>
     </button>
   )

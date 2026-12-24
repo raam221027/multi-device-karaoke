@@ -40,8 +40,7 @@ export default function BecomeScreenPage() {
     <Screen>
       <PageHeading back={{ to: `${base}/invite/tv`, label: 'Back to display setup' }} title={`Use this ${device} as the display`} />
       <Lead>
-        This {device} will play the videos. Someone else takes over as host first, so the room is never without one. Their
-        device stays connected and switches to the host controls within a few seconds.
+        This {device} will play the videos. Someone else becomes host first.
       </Lead>
 
       <section className="flex flex-col">
@@ -67,7 +66,7 @@ export default function BecomeScreenPage() {
               <span className="flex min-w-0 flex-1 flex-col gap-1.5">
                 <span className="truncate text-[15px]">{isScreen ? displayLabel(p) : p.display_name}</span>
                 <span className="text-[12px] text-muted">
-                  {isScreen ? `Swap: it becomes the host, this ${device} the display` : (singerStatus(state, p.id) ?? 'Joined')}
+                  {isScreen ? `Becomes host. This ${device} becomes the screen.` : (singerStatus(state, p.id) ?? 'Joined')}
                 </span>
               </span>
               <span
@@ -82,15 +81,15 @@ export default function BecomeScreenPage() {
         })}
         {candidates.length === 0 && (
           <p className="py-3.5 text-[14px] leading-[1.45] text-muted">
-            No one to hand over to yet. Invite a guest or connect a display, then come back here.
+            No one else is here yet. Invite a friend first.
           </p>
         )}
       </section>
 
       <Note icon={icons.shieldCheck}>
         {screen && next && next.role !== 'display'
-          ? `This ${device} replaces the current display. Your waiting songs stay in the queue.`
-          : 'Your waiting songs stay in the queue.'}
+          ? `This ${device} replaces the current screen. Your songs stay in the queue.`
+          : 'Your songs stay in the queue.'}
       </Note>
 
       <ErrorText>{handOff.isError && errorMessage(handOff.error)}</ErrorText>

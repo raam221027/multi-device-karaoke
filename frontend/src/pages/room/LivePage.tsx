@@ -30,9 +30,9 @@ function SetupChecklist() {
   const [sheet, setSheet] = useState(false)
 
   const steps = [
-    { label: 'Connect a screen', hint: 'A TV, laptop or spare phone plays the videos', to: '', done: state.display_connected },
-    { label: 'Invite your friends', hint: 'Share the QR code or the room code', to: `${base}/invite`, done: phones(state.participants).length > 1 },
-    { label: 'Add the first song', hint: 'You can sing too', to: `${base}/search`, done: !!queue.current || queue.upcoming.length > 0 },
+    { label: 'Connect a screen', hint: 'Play the videos on a TV or laptop', to: '', done: state.display_connected },
+    { label: 'Invite your friends', hint: 'Share the QR or code', to: `${base}/invite`, done: phones(state.participants).length > 1 },
+    { label: 'Add the first song', hint: 'Pick a song to start', to: `${base}/search`, done: !!queue.current || queue.upcoming.length > 0 },
   ]
   if (steps.every((s) => s.done)) return null
   const active = steps.findIndex((s) => !s.done)
@@ -165,7 +165,7 @@ export default function LivePage() {
           <div className="flex flex-col gap-2">
             <h2 className="text-[22px] font-bold">The mic is free.</h2>
             <p className="text-[15px] leading-[1.45] text-muted">
-              Pick a song and it starts on the screen right away. {isHost && 'The host sings too.'}
+              Pick a song and it plays right away.
             </p>
           </div>
           <ButtonLink to={`${base}/search`} icon={icons.searchOnAccent}>

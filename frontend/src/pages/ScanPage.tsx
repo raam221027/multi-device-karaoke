@@ -198,7 +198,7 @@ export default function ScanPage() {
             <h2 className="text-[15px] font-bold">{camera.problem}</h2>
           </div>
           <p className="text-[14px] leading-[1.45] text-muted">
-            Point your phone’s camera app at the QR instead, or type the room code shown under it.
+            Use your phone’s camera app, or type the room code.
           </p>
         </Card>
       ) : (
@@ -244,7 +244,7 @@ export default function ScanPage() {
             </label>
           )}
           <p aria-live="polite" className={`text-center text-[14px] ${wrongQr ? 'text-danger' : 'text-muted'}`}>
-            {wrongQr ? 'That QR isn’t a Videokehan room. Try the one on the TV.' : 'Hold the QR inside the frame.'}
+            {wrongQr ? 'Not a Videokehan QR. Try the one on the TV.' : 'Hold the QR inside the frame.'}
           </p>
         </>
       )}

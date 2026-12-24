@@ -296,7 +296,7 @@ function ConnectScreen({ notice: endNotice, onConnected }: { notice?: string; on
   const asScreen = (useLocation().state as { asScreen?: boolean } | null)?.asScreen === true
   const notice =
     endNotice ??
-    (ended && !asScreen ? 'This screen was disconnected. Enter the room code to join again.' : undefined)
+    (ended && !asScreen ? 'Disconnected. Enter the code to join again.' : undefined)
   // The host's display QR opens /display?code=…, so a phone only has to tap Connect.
   const [params] = useSearchParams()
   const prefilled = normalizeCode(params.get('code') ?? '')
@@ -378,7 +378,7 @@ function ConnectScreen({ notice: endNotice, onConnected }: { notice?: string; on
           >
             {connect.isPending ? 'Connecting…' : 'Use as the display'}
           </Button>
-          <p className="text-center text-[14px] text-muted">Using it as the display replaces the screen that’s playing now.</p>
+          <p className="text-center text-[14px] text-muted">This replaces the current screen.</p>
           <ErrorText>{connect.isError && errorMessage(connect.error)}</ErrorText>
           <button type="button" onClick={() => setChoosing(false)} className="py-2 text-[14px] text-accent">
             Change code
@@ -485,10 +485,10 @@ function Invitation({ state, onDisconnect }: { state: RoomState; onDisconnect: (
           </p>
           <p className="text-[length:max(13px,1.6cqw)] text-muted">
             {hostGone
-              ? 'The host has been away for a while. They can rejoin with the code, or disconnect this screen.'
+              ? 'The host is away. They can rejoin with the code.'
               : state.queue.upcoming.length > 0
                 ? 'Starting the next song…'
-                : 'Scan to join, then add a song from your phone.'}
+                : 'Scan to join, then add a song.'}
           </p>
         </div>
         <JoinCode state={state} size="w-[28cqw] max-w-[60cqh]" />
@@ -716,7 +716,7 @@ function DisplayRoom({ session, armed, onArm, onEnd }: {
   useEffect(() => {
     if (!gone) return
     void showIfRoomClosed(session.roomId, 'screen')
-    onEnd('Another screen took over, the host disconnected this one, or the room closed.')
+    onEnd('This screen was disconnected.')
   }, [gone, onEnd, session.roomId])
 
   useRoomTheme(state.data?.room.theme)
@@ -772,14 +772,14 @@ function DisplayRoom({ session, armed, onArm, onEnd }: {
 
   const disconnect = () => {
     void disconnectDisplay(session).catch(() => {})
-    onEnd('Disconnected. Enter a room code to connect again.')
+    onEnd('Disconnected. Enter the code to connect again.')
   }
 
   // Never a dead end: if the room can't be reached, this screen can still let go of it.
   if (gone || becamePhone || !fresh || !state.data) {
     return (
       <main className="flex min-h-screen flex-col items-center justify-center gap-4 bg-screen p-6 text-center">
-        <p className="text-muted">{state.isError ? 'Can’t reach the room right now. Retrying…' : 'Connecting…'}</p>
+        <p className="text-muted">{state.isError ? 'Can’t reach the room. Trying again…' : 'Connecting…'}</p>
         <button type="button" onClick={disconnect} className="h-11 px-4 text-[14px] text-accent">
           Disconnect this screen
         </button>
@@ -801,7 +801,7 @@ function DisplayRoom({ session, armed, onArm, onEnd }: {
           className="flex h-full w-full flex-col items-center justify-center gap-4 bg-screen">
           <Icon src={icons.playBadge} size={48} />
           <span className="text-[length:max(22px,3cqw)] font-bold">Tap to start the show</span>
-          <span className="text-[length:max(13px,1.6cqw)] text-muted">One tap lets this screen play sound.</span>
+          <span className="text-[length:max(13px,1.6cqw)] text-muted">Tap once to turn on sound.</span>
         </button>
       </Stage>
     )

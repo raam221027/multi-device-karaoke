@@ -1,34 +1,21 @@
-import { useEffect, useRef, useState } from 'react'
+import { useState } from 'react'
 import { themes, useTheme } from '../lib/theme'
+import Sheet from './Sheet'
 import ThemePicker from './ThemePicker'
+import { Button } from './ui'
 
-/** Round button for a page's top-right corner; opens the theme choices. */
+/** Round button for a page's top-right corner. Opens a sheet: pick a color, it applies at once, then tap Done. */
 export default function ThemeMenu() {
   const [open, setOpen] = useState(false)
-  const box = useRef<HTMLDivElement>(null)
   const current = useTheme()
   const theme = themes.find((t) => t.id === current)
 
-  useEffect(() => {
-    if (!open) return
-    const close = (e: Event) => {
-      if (e instanceof KeyboardEvent ? e.key === 'Escape' : !box.current?.contains(e.target as Node)) setOpen(false)
-    }
-    document.addEventListener('pointerdown', close)
-    document.addEventListener('keydown', close)
-    return () => {
-      document.removeEventListener('pointerdown', close)
-      document.removeEventListener('keydown', close)
-    }
-  }, [open])
-
   return (
-    <div ref={box} className="relative">
+    <>
       <button
         type="button"
         aria-label="Change color theme"
-        aria-expanded={open}
-        onClick={() => setOpen((o) => !o)}
+        onClick={() => setOpen(true)}
         className="flex size-11 items-center justify-center rounded-full border border-line bg-surface hover:border-accent"
       >
         <span
@@ -36,12 +23,14 @@ export default function ThemeMenu() {
           style={{ background: `linear-gradient(135deg, ${theme?.bg} 50%, ${theme?.accent} 50%)` }}
         />
       </button>
-      {open && (
-        <div className="absolute right-0 z-20 mt-2 w-[min(86vw,20rem)] rounded-2xl border border-line bg-bg p-3 shadow-2xl">
-          <p className="px-1 pb-2 text-[14px] font-bold">Color theme</p>
-          <ThemePicker />
+      <Sheet open={open} onClose={() => setOpen(false)} label="Color theme">
+        <div className="flex flex-col gap-1 text-center">
+          <h2 className="text-[24px] font-extrabold">Pick a color</h2>
+          <p className="text-[15px] text-muted">The app changes as you choose.</p>
         </div>
-      )}
-    </div>
+        <ThemePicker />
+        <Button onClick={() => setOpen(false)}>Done</Button>
+      </Sheet>
+    </>
   )
 }

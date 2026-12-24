@@ -110,6 +110,14 @@ body,
 
 body {
   @apply bg-bg font-sans text-ink antialiased;
+  /* Installed on an iPhone the app draws under the clock and battery: start below them.
+     It is 0 on a desktop and in a normal browser tab. */
+  padding-top: env(safe-area-inset-top);
+}
+
+/* Full-height pages give back the room the status bar area took, so they do not scroll for no reason. */
+.min-h-screen {
+  min-height: calc(100vh - env(safe-area-inset-top, 0px));
 }
 
 /* Tailwind v4 leaves buttons with the default arrow; anything you can click gets the hand. */

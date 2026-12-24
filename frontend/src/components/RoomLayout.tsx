@@ -6,7 +6,7 @@ import { phoneBecomesDisplay } from '../lib/display'
 import { RoomContext } from '../lib/roomContext'
 import { useRoomState } from '../lib/useRoomState'
 import { UndoProvider } from './UndoToast'
-import { Loading } from './ui'
+import { Icon, Loading } from './ui'
 import { useRoomTheme } from '../lib/theme'
 
 type Tab = { key: string; label: string; to: string; icon: string; activeIcon: string }
@@ -49,7 +49,7 @@ function BottomNav({ base, tabs }: { base: string; tabs: Tab[] }) {
                 aria-current={isActive ? 'page' : undefined}
                 className="flex flex-col items-center justify-center gap-[5px]"
               >
-                <img src={isActive ? tab.activeIcon : tab.icon} width={21} height={21} alt="" aria-hidden />
+                <Icon src={isActive ? tab.activeIcon : tab.icon} size={21} />
                 <span className={`text-[12px] ${isActive ? 'font-bold text-accent' : 'text-muted'}`}>{tab.label}</span>
               </Link>
             </li>

@@ -6,7 +6,7 @@ import { useRoom, useRoomMutation } from '../../lib/roomContext'
 import ConnectScreenSheet from '../../components/ConnectScreenSheet'
 import { NowSinging, QueueRow } from '../../components/songs'
 import { useUndo } from '../../components/UndoToast'
-import { Avatar, Button, ButtonLink, ErrorText, Icon, PageHeading, Screen, SectionHeading } from '../../components/ui'
+import { Avatar, Button, ButtonLink, ErrorText, Icon, Logo, PageHeading, Screen, SectionHeading } from '../../components/ui'
 import { setToken } from '../../lib/api'
 import { phones, plural, singerStatus, songName, useElapsed } from '../../lib/format'
 import { errorMessage, leaveRoom, setPaused, skipSong } from '../../lib/rooms'
@@ -161,7 +161,7 @@ export default function LivePage() {
         <NowSinging state={state} elapsed={elapsed} />
       ) : (
         <section className="flex flex-col items-center gap-4 rounded-2xl bg-surface p-6 text-center">
-          <Icon src={icons.micVocal} size={25} />
+          <Logo size={48} />
           <div className="flex flex-col gap-2">
             <h2 className="text-[22px] font-bold">The mic is free.</h2>
             <p className="text-[15px] leading-[1.45] text-muted">

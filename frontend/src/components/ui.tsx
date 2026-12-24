@@ -15,8 +15,46 @@ export function Screen({ children }: { children: ReactNode }) {
   return <div className="page-in flex flex-col gap-[22px] px-5 py-6">{children}</div>
 }
 
+// The icons have one colour baked in. Work out which theme colour that is, so the
+// icon can be painted with it instead and follow the theme.
+const BAKED: Record<string, string> = {
+  '#d4f578': '--color-accent',
+  '#171d0e': '--color-accent-ink',
+  '#f7f7fa': '--color-ink',
+  '#a6a9b7': '--color-muted',
+  '#ff9999': '--color-danger',
+}
+const iconUrls = import.meta.glob('../assets/icons/*.svg', { import: 'default', eager: true }) as Record<string, string>
+const iconFiles = import.meta.glob('../assets/icons/*.svg', { query: '?raw', import: 'default', eager: true }) as Record<string, string>
+const tokenByUrl = new Map<string, string>()
+for (const [path, url] of Object.entries(iconUrls)) {
+  const colors = new Set((iconFiles[path].match(/#[0-9a-fA-F]{6}/g) ?? []).map((c) => c.toLowerCase()))
+  const only = colors.size === 1 ? BAKED[[...colors][0]] : undefined
+  if (only) tokenByUrl.set(url, only)
+}
+
 export function Icon({ src, size, className = '' }: { src: string; size: number; className?: string }) {
-  return <img src={src} width={size} height={size} alt="" aria-hidden className={`shrink-0 ${className}`} />
+  const token = tokenByUrl.get(src)
+  if (!token) return <img src={src} width={size} height={size} alt="" aria-hidden className={`shrink-0 ${className}`} />
+  return (
+    <span
+      aria-hidden
+      className={`inline-block shrink-0 ${className}`}
+      style={{
+        width: size,
+        height: size,
+        backgroundColor: `var(${token})`,
+        WebkitMaskImage: `url(${src})`,
+        maskImage: `url(${src})`,
+        WebkitMaskSize: 'contain',
+        maskSize: 'contain',
+        WebkitMaskRepeat: 'no-repeat',
+        maskRepeat: 'no-repeat',
+        WebkitMaskPosition: 'center',
+        maskPosition: 'center',
+      }}
+    />
+  )
 }
 
 /** Brand microphone, recolored to the current theme. */

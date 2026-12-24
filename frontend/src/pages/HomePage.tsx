@@ -96,6 +96,8 @@ const YEAR = new Date().getFullYear();
 const DESKTOP = detectPlatform() === "desktop";
 // Nobody scans a QR code with a computer or a TV: those only show one. Phones and tablets can scan.
 const CAN_SCAN = !DESKTOP && deviceType() !== "TV";
+// What to call this device on the button that makes it the screen: phone, tablet, TV or PC.
+const THIS_DEVICE = ({ Mobile: "phone", Tablet: "tablet", TV: "TV", PC: "PC" } as const)[deviceType()] ?? "device";
 
 /** Clicking the email copies it and opens a Gmail draft to it in a new tab. */
 function ContactFooter() {
@@ -460,7 +462,7 @@ export default function HomePage() {
         {DESKTOP && (
           <>
             <ButtonLink to="/display" state={{ asScreen: true }}>
-              Use this PC as the screen
+              Use this {THIS_DEVICE} as the screen
             </ButtonLink>
           </>
         )}
@@ -540,9 +542,9 @@ export default function HomePage() {
           >
             <Icon src={icons.monitorLime} size={36} />
             <span className="flex flex-1 flex-col gap-0.5">
-              <span className="text-[16px] font-bold">Set up your screen</span>
+              <span className="text-[16px] font-bold">Use this {THIS_DEVICE} as the screen</span>
               <span className="text-[14px] leading-[1.35] text-muted">
-                Use a TV, laptop or another phone to play the videos.
+                Play the videos here. The host controls it from another phone.
               </span>
             </span>
             <Icon src={icons.chevronRight} size={20} />

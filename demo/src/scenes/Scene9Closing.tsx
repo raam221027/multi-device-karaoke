@@ -47,26 +47,26 @@ export const Scene9Closing: React.FC = () => {
       ))}
 
       <div style={{position: 'absolute', inset: 0, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 36, opacity: out > 0.01 ? 1 : out * 100}}>
-        {/* Tagline, line by line, with the voice */}
-        <div style={{display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 6, opacity: frame < CRASH - 14 ? 1 : interpolate(frame, [CRASH - 14, CRASH - 6], [1, 0], {extrapolateLeft: 'clamp', extrapolateRight: 'clamp'}), position: 'absolute', top: 250}}>
-          {TAGLINE.map((line, i) => {
-            const p = interpolate(frame, [20 + i * 18, 36 + i * 18], [0, 1], {extrapolateLeft: 'clamp', extrapolateRight: 'clamp'});
-            return (
-              <div key={i} style={{fontSize: 96, fontWeight: 800, letterSpacing: -2, color: i === 2 ? theme.accent : C.ink, opacity: p, transform: `translateY(${(1 - p) * 40}px)`}}>
-                {line}
-              </div>
-            );
-          })}
-        </div>
+        {/* Tagline and the colour dots as one centred group, so the dots sit right under the words. */}
+        <div style={{position: 'absolute', inset: 0, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 44, opacity: frame < CRASH - 14 ? 1 : interpolate(frame, [CRASH - 14, CRASH - 6], [1, 0], {extrapolateLeft: 'clamp', extrapolateRight: 'clamp'})}}>
+          <div style={{display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 6}}>
+            {TAGLINE.map((line, i) => {
+              const p = interpolate(frame, [20 + i * 18, 36 + i * 18], [0, 1], {extrapolateLeft: 'clamp', extrapolateRight: 'clamp'});
+              return (
+                <div key={i} style={{fontSize: 96, fontWeight: 800, letterSpacing: -2, color: i === 2 ? theme.accent : C.ink, opacity: p, transform: `translateY(${(1 - p) * 40}px)`}}>
+                  {line}
+                </div>
+              );
+            })}
+          </div>
 
-        {/* Theme swatches cycling: "make it yours" */}
-        {showCycle && (
-          <div style={{position: 'absolute', bottom: 190, display: 'flex', gap: 22}}>
+          {/* Theme dots cycling: "make it yours". Their space is always kept so the words do not jump. */}
+          <div style={{display: 'flex', gap: 22, height: 120, alignItems: 'center', opacity: showCycle ? 1 : 0}}>
             {THEMES.map((t, i) => (
               <div key={i} style={{width: 84, height: 84, borderRadius: 42, background: t.accent, border: `5px solid ${i === idx ? C.ink : 'transparent'}`, transform: `scale(${i === idx ? 1.25 : 0.9})`, opacity: i === idx ? 1 : 0.55, boxShadow: i === idx ? `0 0 50px ${t.accent}` : 'none'}} />
             ))}
           </div>
-        )}
+        </div>
 
         {/* The finale: logo bursts in on the crash */}
         {frame >= CRASH - 6 && (

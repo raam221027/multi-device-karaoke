@@ -21,6 +21,7 @@ return Application::configure(basePath: dirname(__DIR__))
     ->withMiddleware(function (Middleware $middleware) {
         // Railway (and Vercel's rewrite) terminate TLS in front of the app.
         $middleware->trustProxies(at: '*');
+        $middleware->prepend(\App\Http\Middleware\RequireProxySecret::class);
 
         $middleware->alias([
             'abilities' => CheckAbilities::class,

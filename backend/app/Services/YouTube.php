@@ -5,6 +5,7 @@ namespace App\Services;
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Http\Client\PendingRequest;
 use Illuminate\Http\Client\RequestException;
+use Illuminate\Http\Exceptions\HttpResponseException;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Cache;
@@ -34,6 +35,8 @@ class YouTube
 
     /** New searches stop at this share of each daily limit, leaving room for adding songs. */
     private const SEARCH_BUDGET = 0.95;
+
+    public const BUSY_MESSAGE = 'Lots of people are searching right now. Try again in a few seconds.';
 
     public const RESTING_MESSAGE = 'Song search is resting until tomorrow. Clear the search box to pick from Popular karaoke.';
 
@@ -311,6 +314,11 @@ class YouTube
                 // Rest until YouTube's quota day turns over instead of failing every search.
                 Cache::put($this->dayKey('resting'), true, now('America/Los_Angeles')->endOfDay());
                 abort(503, self::RESTING_MESSAGE);
+            }
+            if (in_array($reason, ['rateLimitExceeded', 'userRateLimitExceeded'], true)) {
+                // Too many searches in one minute (YouTube allows 100). It clears by itself, so say "busy",
+                // not "resting until tomorrow", and tell the app it may try again shortly.
+                throw new HttpResponseException(response()->json(['message' => self::BUSY_MESSAGE, 'busy' => true], 503, ['Retry-After' => 5]));
             }
             report($e);
             abort(502, 'YouTube search is unavailable right now. Try again in a moment.');

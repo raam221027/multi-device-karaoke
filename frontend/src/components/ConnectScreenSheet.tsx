@@ -1,25 +1,41 @@
 import { QRCodeSVG } from 'qrcode.react'
-import { useEffect } from 'react'
+import { useEffect, useRef } from 'react'
 import { useRoom } from '../lib/roomContext'
 import { displayUrl, publicHost } from '../lib/share'
 import Sheet from './Sheet'
 import { Button } from './ui'
 
 /** The quick way to connect a screen: where to go, the code to type, or a QR to scan. */
-export default function ConnectScreenSheet({ open, onClose }: { open: boolean; onClose: () => void }) {
+export default function ConnectScreenSheet({
+  open,
+  onClose,
+  replacing,
+}: {
+  open: boolean
+  onClose: () => void
+  /** Name of the screen that a new one would replace, when moving a screen. */
+  replacing?: string
+}) {
   const { state } = useRoom()
   const code = state.room.code ?? ''
 
-  // Once the screen connects there is nothing left to do here.
+  // A new screen connecting (the first one, or one that takes over) means there is nothing left to do here.
+  const screenId = state.participants.find((p) => p.role === 'display')?.id ?? null
+  const startedWith = useRef(screenId)
+  const wasOpen = useRef(false)
   useEffect(() => {
-    if (open && state.display_connected) onClose()
-  }, [open, state.display_connected, onClose])
+    if (open && !wasOpen.current) startedWith.current = screenId
+    wasOpen.current = open
+    if (open && screenId !== null && screenId !== startedWith.current) onClose()
+  }, [open, screenId, onClose])
 
   return (
     <Sheet open={open} onClose={onClose} label="Connect a screen">
       <div className="flex flex-col gap-1 text-center">
         <h2 className="text-[24px] font-extrabold">Connect a screen</h2>
-        <p className="text-[15px] text-muted">Videos play on a TV or laptop.</p>
+        <p className="text-[15px] text-muted">
+          {replacing ? `This replaces ${replacing}. The song keeps its place.` : 'Videos play on a TV or laptop.'}
+        </p>
       </div>
 
       <div className="flex flex-col gap-1.5 rounded-2xl bg-surface-2 p-4 text-center">

@@ -20,7 +20,10 @@ export default function BecomeScreenPage() {
   const screen = state.participants.find((p) => p.role === 'display')
   const guests = state.participants.filter((p) => p.role === 'guest')
   const candidates = screen ? [screen, ...guests] : guests
-  const [picked, setPicked] = useState<number | null>(null)
+  // One other phone is the obvious choice, so it is ready picked: one tap to go.
+  const [picked, setPicked] = useState<number | null>(() =>
+    guests.length === 1 ? guests[0].id : candidates.length === 1 ? candidates[0].id : null,
+  )
   const device = deviceNoun()
   const next = candidates.find((p) => p.id === picked) ?? null
   const nextName = (p: { role: string; display_name: string | null }) =>
@@ -38,13 +41,13 @@ export default function BecomeScreenPage() {
 
   return (
     <Screen>
-      <PageHeading back={{ to: `${base}/invite/tv`, label: 'Back to display setup', state: { switching: true } }} title={`Use this ${device} as the display`} />
+      <PageHeading back={{ to: `${base}/invite/tv`, label: 'Back', state: { switching: true } }} title={`Play the videos on this ${device}`} />
       <Lead>
-        This {device} will play the videos. Someone else becomes host first.
+        This {device} will play the videos. Choose who controls the room from now on. They become the host.
       </Lead>
 
       <section className="flex flex-col">
-        <p className="pb-2 text-[12px] text-muted">WHO HOSTS NEXT?</p>
+        <p className="pb-2 text-[12px] text-muted">WHO CONTROLS THE ROOM NEXT?</p>
         {candidates.map((p) => {
           const selected = p.id === picked
           const isScreen = p.role === 'display'
@@ -66,7 +69,7 @@ export default function BecomeScreenPage() {
               <span className="flex min-w-0 flex-1 flex-col gap-1.5">
                 <span className="truncate text-[15px]">{isScreen ? displayLabel(p) : p.display_name}</span>
                 <span className="text-[12px] text-muted">
-                  {isScreen ? `Becomes host. This ${device} becomes the screen.` : (singerStatus(state, p.id) ?? 'Joined')}
+                  {isScreen ? `Becomes the host. This ${device} becomes the screen.` : (singerStatus(state, p.id) ?? 'Joined')}
                 </span>
               </span>
               <span
@@ -105,8 +108,10 @@ export default function BecomeScreenPage() {
           {handOff.isPending || handOff.isSuccess
             ? 'Switching…'
             : next
-              ? `Make ${nextName(next)} host & use this ${device} as display`
-              : 'Pick the next host'}
+              ? next.role === 'display'
+                ? `Swap with the current display`
+                : `Make ${nextName(next)} the host and play here`
+              : 'Choose who controls the room'}
         </Button>
       )}
     </Screen>

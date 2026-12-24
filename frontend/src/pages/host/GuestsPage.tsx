@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom'
 import * as icons from '../../assets/icons'
 import { useRoom, useRoomMutation } from '../../lib/roomContext'
 import { Avatar, Button, ErrorText, Icon, PageHeading, Screen, StatusPill, TextLink, Toggle } from '../../components/ui'
-import { displayLabel, phones, plural, singerStatus } from '../../lib/format'
+import { phones, plural, singerStatus } from '../../lib/format'
 import { errorMessage, setCanAddSongs } from '../../lib/rooms'
 import { joinUrl, useShare } from '../../lib/share'
 import type { Participant } from '../../lib/types'
@@ -36,7 +36,6 @@ export default function GuestsPage() {
   const people = phones(participants)
   const host = people.find((p) => p.role === 'host')
   const guests = people.filter((p) => p.role === 'guest')
-  const display = participants.find((p) => p.role === 'display')
 
   return (
     <Screen>
@@ -106,32 +105,8 @@ export default function GuestsPage() {
           )
         })}
 
-        {display && (
-          <div className="flex items-center gap-2.5 border-b border-line py-3.5">
-            <span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-surface-2">
-              <Icon src={icons.monitor} size={18} />
-            </span>
-            <div className="flex min-w-0 flex-1 flex-col gap-1.5">
-              <p className="truncate text-[15px]">{displayLabel(display)}</p>
-              <p className="text-[12px]">
-                <span className="text-muted">Plays the videos · </span>
-                <Link to={`${base}/invite/tv`} state={{ switching: true }} className="font-semibold text-accent">
-                  Switch screen
-                </Link>
-              </p>
-            </div>
-            <Link
-              to={`${base}/guests/${display.id}/remove`}
-              aria-label="Disconnect the screen"
-              className="flex size-11 shrink-0 items-center justify-center"
-            >
-              <Icon src={icons.userMinus} size={19} />
-            </Link>
-          </div>
-        )}
-
         {guests.length === 0 && (
-          <p className="py-3.5 text-[14px] text-muted">No guests yet. Share the invite and they’ll show up here.</p>
+          <p className="py-3.5 text-[14px] leading-[1.45] text-muted">No guests yet. Share the invite and they’ll show up here, or sing solo. That’s fine too.</p>
         )}
         <ErrorText>{toggle.isError && errorMessage(toggle.error)}</ErrorText>
       </section>

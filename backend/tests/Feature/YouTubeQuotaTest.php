@@ -76,3 +76,18 @@ it('rests search for the day when YouTube says the quota is used up', function (
     Http::assertSentCount(1);
     expect(app(YouTube::class)->usage()['resting'])->toBeTrue();
 });
+
+it('says "busy", not "resting", when YouTube rate-limits a minute, and works again right after', function () {
+    config(['services.youtube.key' => 'test-key']);
+    Http::fake([
+        'www.googleapis.com/youtube/v3/search*' => Http::response(['error' => ['errors' => [['reason' => 'rateLimitExceeded']]]], 403),
+    ]);
+
+    ($this->search)('song one')
+        ->assertStatus(503)
+        ->assertJsonPath('message', YouTube::BUSY_MESSAGE)
+        ->assertJsonPath('busy', true);
+
+    // Unlike a used-up day, nothing is switched off.
+    expect(app(YouTube::class)->usage()['resting'])->toBeFalse();
+});

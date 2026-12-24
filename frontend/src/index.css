@@ -507,3 +507,35 @@ body {
     animation: none;
   }
 }
+
+/* Arrows that point at the video when an iPhone needs a tap (pages/DisplayPage.tsx). */
+.nudge-up,
+.nudge-left {
+  display: inline-block;
+  animation: nudge-up 800ms cubic-bezier(0.32, 0.72, 0, 1) infinite alternate;
+}
+.nudge-left {
+  animation-name: nudge-left;
+}
+@keyframes nudge-up {
+  from {
+    transform: translateY(2px);
+  }
+  to {
+    transform: translateY(-5px);
+  }
+}
+@keyframes nudge-left {
+  from {
+    transform: translateX(2px);
+  }
+  to {
+    transform: translateX(-6px);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .nudge-up,
+  .nudge-left {
+    animation: none;
+  }
+}

@@ -16,6 +16,12 @@ return [
     'name' => env('APP_NAME', 'Laravel'),
 
     /*
+    | A secret that only the website's proxy (Vercel) knows. When set, the API refuses everything else and takes
+    | the visitor's address from the proxy. See App\Http\Middleware\RequireProxySecret.
+    */
+    'proxy_secret' => env('PROXY_SECRET'),
+
+    /*
     |--------------------------------------------------------------------------
     | Application Environment
     |--------------------------------------------------------------------------

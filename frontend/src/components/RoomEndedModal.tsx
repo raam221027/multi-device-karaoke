@@ -1,6 +1,7 @@
 import { QRCodeSVG } from 'qrcode.react'
 import { useEffect, useRef } from 'react'
 // import { Link } from 'react-router-dom'
+import { deviceType } from '../lib/display'
 import { dismissRoomEnded, useRoomEnded } from '../lib/roomEnded'
 import { publicOrigin, useShare } from '../lib/share'
 import { Button } from './ui'
@@ -18,7 +19,10 @@ export default function RoomEndedModal() {
 function Thanks({ kind }: { kind: 'phone' | 'screen' }) {
   const dialog = useRef<HTMLDialogElement>(null)
   const { status, share } = useShare()
-  const screen = kind === 'screen'
+  const wasScreen = kind === 'screen'
+  // The QR code and the auto-close are for big screens (TV, laptop, tablet). A phone that was the screen can
+  // tap a button, and a QR code on a phone is no use, so it gets the phone version: share button, Maybe later.
+  const screen = wasScreen && deviceType() !== 'Mobile'
 
   useEffect(() => {
     const d = dialog.current
@@ -43,7 +47,7 @@ function Thanks({ kind }: { kind: 'phone' | 'screen' }) {
       }`}
     >
       <div className="flex flex-col items-center gap-4">
-        {screen && <p className="text-[18px] font-bold text-accent">Salamat sa pagkanta!</p>}
+        {wasScreen && <p className="text-[18px] font-bold text-accent">Salamat sa pagkanta!</p>}
         <h2 className={`font-extrabold ${screen ? 'text-[30px]' : 'text-[24px]'}`}>
           Did Videokehan save the party tonight?
         </h2>

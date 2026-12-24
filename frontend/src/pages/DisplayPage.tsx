@@ -19,6 +19,7 @@ import {
   displayEnded,
   getDisplaySession,
   getDisplayState,
+  deviceType,
   isTv,
   markDisplayEnded,
   reportEnded,
@@ -564,6 +565,24 @@ function VideoLayer({ song, playing, paused, portrait, full, session, onBlocked,
 }
 
 /** The strip beside the video: how to join, who's singing, who's next. */
+/**
+ * iPhones won't start a video until someone taps the video itself: say so loudly, outside the player
+ * (nothing is drawn over it), with an arrow that points at it.
+ */
+function TapHint({ portrait }: { portrait: boolean }) {
+  return (
+    <p
+      className={`flex w-full items-center justify-center gap-[0.8cqw] rounded-xl bg-accent text-center font-extrabold text-accent-ink ${
+        portrait ? 'px-3 py-2.5 text-[length:max(14px,4cqw)]' : 'flex-col px-2 py-2 text-[length:max(12px,1.05cqw)]'
+      }`}>
+      <span aria-hidden className={`${portrait ? 'nudge-up' : 'nudge-left'} text-[1.5em] leading-none`}>
+        {portrait ? '↑' : '←'}
+      </span>
+      Tap the video to start the song
+    </p>
+  )
+}
+
 function NowPlaying({ state, blocked, portrait, fullscreen }: {
   state: RoomState
   blocked: boolean
@@ -576,6 +595,8 @@ function NowPlaying({ state, blocked, portrait, fullscreen }: {
   const paused = state.room.playback_status === 'paused'
   const swapNotice = useSwapNotice(current)
   const festive = useTheme() === 'pasko'
+  // A phone is the screen: it is the only kind of screen too short for the QR code plus everything else.
+  const smallScreen = deviceType() === 'Mobile'
 
   // A phone held upright: the video keeps the full width and this sits below it.
   if (portrait) {
@@ -596,10 +617,10 @@ function NowPlaying({ state, blocked, portrait, fullscreen }: {
           </div>
 
           <div className="flex min-w-0 flex-1 flex-col gap-[3cqw]">
-            {(paused || blocked) && (
-              <p className="rounded-xl bg-surface px-3 py-2 text-[length:max(13px,3.6cqw)] font-bold">
-                {paused ? 'Paused by the host' : 'Tap the video to start the song'}
-              </p>
+            {paused ? (
+              <p className="rounded-xl bg-surface px-3 py-2 text-[length:max(13px,3.6cqw)] font-bold">Paused by the host</p>
+            ) : (
+              blocked && <TapHint portrait />
             )}
             <div className="flex min-w-0 flex-col gap-[1cqw]">
               <p className="text-[length:max(12px,3.2cqw)] font-semibold text-accent">ON THE MIC</p>
@@ -632,26 +653,30 @@ function NowPlaying({ state, blocked, portrait, fullscreen }: {
   return (
     <aside
       className={`absolute inset-y-0 right-0 ${STRIP} flex flex-col items-center gap-[2cqh] overflow-hidden bg-screen p-[1cqw] text-center`}>
-      <div className="flex flex-col items-center gap-[0.8cqh]">
-        <JoinCode
-          state={state}
-          size="w-[max(84px,8cqw)] max-w-[20cqh]"
-        />
-        {!state.room.is_locked && (
-          <p className="text-[length:max(11px,0.9cqw)] leading-tight text-muted">
-            Scan to join
-            <br />
-            <span className="text-[length:max(13px,1.2cqw)] font-bold tracking-[0.08em] text-ink">
-              {state.room.code}
-            </span>
-          </p>
-        )}
-      </div>
+      {/* A phone used sideways as the screen is short: no QR code there, so the singer and the Christmas card fit.
+          TVs, laptops and tablets keep it. */}
+      {!smallScreen && (
+        <div className="flex flex-col items-center gap-[0.8cqh]">
+          <JoinCode
+            state={state}
+            size="w-[max(84px,8cqw)] max-w-[20cqh]"
+          />
+          {!state.room.is_locked && (
+            <p className="text-[length:max(11px,0.9cqw)] leading-tight text-muted">
+              Scan to join
+              <br />
+              <span className="text-[length:max(13px,1.2cqw)] font-bold tracking-[0.08em] text-ink">
+                {state.room.code}
+              </span>
+            </p>
+          )}
+        </div>
+      )}
 
-      {(paused || blocked) && (
-        <p className="w-full rounded-xl bg-surface px-2 py-1.5 text-[length:max(12px,1cqw)] font-bold">
-          {paused ? 'Paused by the host' : 'Tap the video to start the song'}
-        </p>
+      {paused ? (
+        <p className="w-full rounded-xl bg-surface px-2 py-1.5 text-[length:max(12px,1cqw)] font-bold">Paused by the host</p>
+      ) : (
+        blocked && <TapHint portrait={false} />
       )}
 
       <div className="flex w-full min-w-0 flex-col gap-[0.5cqh]">
@@ -806,6 +831,11 @@ function DisplayRoom({ session, armed, onArm, onEnd }: {
           <Icon src={icons.playBadge} size={48} />
           <span className="text-[length:max(22px,3cqw)] font-bold">Tap to start the show</span>
           <span className="text-[length:max(13px,1.6cqw)] text-muted">Tap once to turn on sound.</span>
+          {isAppleTouch() && (
+            <span className="max-w-[80cqw] text-[length:max(13px,1.6cqw)] text-muted">
+              On iPhone, tap the video once when the first song appears. The next songs play by themselves.
+            </span>
+          )}
         </button>
       </Stage>
     )

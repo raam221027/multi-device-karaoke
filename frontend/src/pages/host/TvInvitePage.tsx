@@ -1,118 +1,128 @@
-import { QRCodeSVG } from 'qrcode.react'
-import { useEffect, useState } from 'react'
-import { Link, Navigate, useLocation, useNavigate } from 'react-router-dom'
+import { useEffect, useState, type ReactNode } from 'react'
+import { Link, useNavigate } from 'react-router-dom'
 import * as icons from '../../assets/icons'
-import { useRoom, useRoomMutation } from '../../lib/roomContext'
-import { Avatar, Banner, Button, ButtonLink, ErrorText, Icon, PageHeading, Screen, StatusPill } from '../../components/ui'
-import { errorMessage, makeDisplay } from '../../lib/rooms'
+import ConnectScreenSheet from '../../components/ConnectScreenSheet'
+import ScreenCard from '../../components/ScreenCard'
+import Sheet from '../../components/Sheet'
+import { Avatar, Banner, Button, ButtonLink, ErrorText, Icon, Lead, PageHeading, Screen } from '../../components/ui'
 import { displayLabel } from '../../lib/format'
-import { displayUrl, publicHost } from '../../lib/share'
+import { useRoom, useRoomMutation } from '../../lib/roomContext'
+import { errorMessage, makeDisplay } from '../../lib/rooms'
+import { publicHost } from '../../lib/share'
+
+/** A big tappable choice: an icon, a title, one line, an arrow. */
+function Choice({ icon, title, detail, onClick }: { icon: string; title: string; detail: ReactNode; onClick: () => void }) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      className="flex w-full items-center gap-4 rounded-2xl border border-line bg-surface p-4 text-left hover:border-accent"
+    >
+      <span className="flex size-12 shrink-0 items-center justify-center rounded-full bg-surface-2">
+        <Icon src={icon} size={24} />
+      </span>
+      <span className="flex min-w-0 flex-1 flex-col gap-0.5">
+        <span className="text-[17px] font-bold">{title}</span>
+        <span className="text-[14px] leading-[1.35] text-muted">{detail}</span>
+      </span>
+      <Icon src={icons.chevronRight} size={20} />
+    </button>
+  )
+}
 
 /**
- * "TV invitation · Browser handoff": connect the screen that plays the videos,
- * or switch to another one. Any browser works, and connecting a new screen
- * replaces the current one, so switching is just connecting.
+ * "Connect a screen" the first time, "Move the screen" after: two plain choices.
+ * A TV, laptop or tablet (the same sheet as setup: address, code, QR), or a phone already in the room.
+ * Connecting a new screen replaces the old one and the song keeps its place, so moving is just connecting.
  */
 export default function TvInvitePage() {
   const { state, base } = useRoom()
-  const { room } = state
-  const displayAddress = `${publicHost()}/display`
+  const { room, me } = state
+  const navigate = useNavigate()
   const screen = state.participants.find((p) => p.role === 'display')
-  const screenName = screen ? displayLabel(screen) : ''
-  const me = state.me
   const guests = state.participants.filter((p) => p.role === 'guest')
+  const [codeSheet, setCodeSheet] = useState(false)
+  const [phoneSheet, setPhoneSheet] = useState(false)
   const pick = useRoomMutation((participantId: number) => makeDisplay(room.id, participantId))
 
-  // Setting up for the first time: once a screen is connected there is nothing left to do here.
-  // Switching screens on purpose (from Settings or Guests) stays on this page.
-  const navigate = useNavigate()
-  const switching = Boolean((useLocation().state as { switching?: boolean } | null)?.switching)
-  const [wasConnected] = useState(state.display_connected)
-  const justConnected = state.display_connected && !wasConnected
+  // The screen is a different one than when this page opened: say so, then back to the room.
+  const [startedWith] = useState(screen?.id ?? null)
+  const changed = screen !== undefined && screen.id !== startedWith
   useEffect(() => {
-    if (!justConnected) return
+    if (!changed) return
     const id = window.setTimeout(() => navigate(base, { replace: true }), 1800)
     return () => window.clearTimeout(id)
-  }, [justConnected, base, navigate])
-  if (wasConnected && !switching) return <Navigate to={base} replace />
+  }, [changed, base, navigate])
+
+  const others = screen ? guests.length + 1 : guests.length // someone else could host, or play
 
   return (
     <Screen>
-      {justConnected && <Banner>✓ Screen connected. Back to your room…</Banner>}
-      <PageHeading title="Show on a screen" />
+      {changed && <Banner>{startedWith === null ? '✓ Screen connected. Back to your room…' : '✓ Screen moved. Back to your room…'}</Banner>}
+      <PageHeading title={screen ? 'Move the screen' : 'Connect a screen'} />
+      {screen && <ScreenCard showMove={false} />}
+      <Lead>
+        {screen ? 'Pick where the videos should play next. The song keeps its place.' : 'Pick what will play the videos.'}
+        {room.is_locked && ' The room is locked. Unlock it before connecting a screen.'}
+      </Lead>
 
-      <section className="flex flex-col gap-3 rounded-2xl bg-surface p-4">
-        <div className="flex items-center gap-3">
-          <span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-surface-2">
-            <Icon src={icons.monitor} size={18} />
-          </span>
-          <div className="flex min-w-0 flex-1 flex-col gap-1">
-            <p className="truncate text-[15px]">{screen ? screenName : 'No screen yet'}</p>
-            <p className="text-[13px] text-muted">{screen ? 'Playing the videos' : 'Videos wait for a screen'}</p>
-          </div>
-          <StatusPill tone={screen ? 'accent' : 'danger'}>{screen ? 'Connected' : 'Not connected'}</StatusPill>
-        </div>
-        {room.is_locked && (
-          <p className="text-[14px] leading-[1.45] text-muted">The room is locked. Unlock it to connect a screen.</p>
-        )}
-        {screen && (
-          <Link to={`${base}/guests/${screen.id}/remove`} className="py-1 text-[14px] text-danger">
-            Disconnect {screenName}
-          </Link>
-        )}
-      </section>
+      <div className="flex flex-col gap-3">
+        <Choice icon={icons.monitor} title="A TV, laptop or tablet" detail={<>Open {publicHost()}/display and type the code</>} onClick={() => setCodeSheet(true)} />
+        <Choice icon={icons.smartphone} title="A phone in this room" detail="Pick one of the phones already here" onClick={() => setPhoneSheet(true)} />
+      </div>
 
-      <section className="flex flex-col gap-2 rounded-2xl bg-surface p-4">
-        <h2 className="text-[17px] font-bold">On a TV or laptop</h2>
-        <p className="text-[15px]">
-          Go to <span className="font-bold break-all text-accent">{displayAddress}</span>
-        </p>
-        <p className="text-[15px]">
-          Type the code <span className="font-extrabold tracking-widest">{room.code}</span>
-        </p>
-      </section>
-
-      <section className="flex items-center gap-4 rounded-2xl bg-surface p-4">
-        <div className="shrink-0 rounded-md bg-white p-2">
-          <QRCodeSVG value={displayUrl(room.code)} size={96} marginSize={0} title="Scan to use this device as the screen" />
-        </div>
-        <div className="flex min-w-0 flex-col gap-1">
-          <h2 className="text-[17px] font-bold">On a phone or tablet</h2>
-          <p className="text-[14px] leading-[1.45] text-muted">Scan this with its camera.</p>
-        </div>
-      </section>
-
-      {(guests.length > 0 || me) && (
-        <section className="flex flex-col">
-          <p className="pb-2 text-[12px] text-muted">OR USE A PHONE ALREADY IN THE ROOM</p>
-          <div className="flex items-center gap-2.5 border-b border-line py-3.5">
-            <Avatar id={me.id} name={me.display_name} size={36} />
-            <p className="min-w-0 flex-1 truncate text-[15px]">{me.display_name} · You</p>
-            <ButtonLink to={`${base}/invite/tv/this-device`} variant="secondary" className="h-10! w-auto! shrink-0 px-5 text-[14px]!">
-              Use
-            </ButtonLink>
-          </div>
-          {guests.map((guest) => (
-            <div key={guest.id} className="flex items-center gap-2.5 border-b border-line py-3.5">
-              <Avatar id={guest.id} name={guest.display_name} size={36} />
-              <p className="min-w-0 flex-1 truncate text-[15px]">{guest.display_name}</p>
-              <Button
-                variant="secondary"
-                className="h-10! w-auto! shrink-0 px-5 text-[14px]!"
-                onClick={() => pick.mutate(guest.id)}
-                disabled={pick.isPending}
-              >
-                {pick.isPending && pick.variables === guest.id ? 'Switching…' : 'Use'}
-              </Button>
-            </div>
-          ))}
-          <ErrorText>{pick.isError && errorMessage(pick.error)}</ErrorText>
-        </section>
-      )}
-
-      <ButtonLink to={base} icon={icons.arrowLeftOnAccent}>
+      <ButtonLink to={base} variant="secondary">
         Back to my room
       </ButtonLink>
+
+      <ConnectScreenSheet open={codeSheet} onClose={() => setCodeSheet(false)} replacing={screen ? displayLabel(screen) : undefined} />
+
+      <Sheet open={phoneSheet} onClose={() => setPhoneSheet(false)} label="Play on a phone">
+        <div className="flex flex-col gap-1 text-center">
+          <h2 className="text-[24px] font-extrabold">Play on a phone</h2>
+          <p className="text-[15px] text-muted">That phone will play the videos.</p>
+        </div>
+        {others === 0 ? (
+          <div className="flex flex-col gap-3 text-center">
+            <p className="text-[15px] text-muted">No one else is here yet. Invite a friend first.</p>
+            <ButtonLink to={`${base}/invite`}>Invite a friend</ButtonLink>
+          </div>
+        ) : (
+          <ul className="flex flex-col">
+            <li className="flex items-center gap-3 border-b border-line py-3">
+              <Avatar id={me.id} name={me.display_name} size={40} />
+              <span className="flex min-w-0 flex-1 flex-col">
+                <span className="truncate text-[16px] font-bold">This phone · You</span>
+                <span className="text-[13px] text-muted">Someone else becomes the host</span>
+              </span>
+              <ButtonLink to={`${base}/invite/tv/this-device`} variant="secondary" className="h-10! w-auto! shrink-0 px-4 text-[14px]!">
+                Play here
+              </ButtonLink>
+            </li>
+            {guests.map((guest) => (
+              <li key={guest.id} className="flex items-center gap-3 border-b border-line py-3 last:border-0">
+                <Avatar id={guest.id} name={guest.display_name} size={40} />
+                <span className="flex min-w-0 flex-1 flex-col">
+                  <span className="truncate text-[16px] font-bold">{guest.display_name}</span>
+                  <span className="text-[13px] text-muted">You stay the host</span>
+                </span>
+                <Button
+                  variant="secondary"
+                  className="h-10! w-auto! shrink-0 px-4 text-[14px]!"
+                  onClick={() => pick.mutate(guest.id, { onSuccess: () => setPhoneSheet(false) })}
+                  disabled={pick.isPending}
+                >
+                  {pick.isPending && pick.variables === guest.id ? 'Moving…' : 'Play here'}
+                </Button>
+              </li>
+            ))}
+          </ul>
+        )}
+        <ErrorText>{pick.isError && errorMessage(pick.error)}</ErrorText>
+        <Link to={`${base}/invite`} className="text-center text-[14px] text-accent">
+          Invite a friend
+        </Link>
+      </Sheet>
     </Screen>
   )
 }

@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom'
 import * as icons from '../../assets/icons'
 import { useRoom, useRoomMutation } from '../../lib/roomContext'
 import ThemePicker from '../../components/ThemePicker'
+import ScreenCard from '../../components/ScreenCard'
 import { ButtonLink, ErrorText, Icon, PageHeading, Screen, SectionHeading, Toggle } from '../../components/ui'
 import { phones, plural } from '../../lib/format'
 import { errorMessage, updateRoom } from '../../lib/rooms'
@@ -111,31 +112,9 @@ export default function SettingsPage() {
         </Link>
       </section>
 
-      <section className="flex flex-col">
-        <SectionHeading title="Who can do what" aside={save.isPending ? 'Saving…' : null} />
-        <Permission
-          title="Lock the room"
-          detail={value.is_locked ? 'Locked. No one new can join.' : undefined}
-          checked={value.is_locked}
-          onChange={(locked) => change({ is_locked: locked })}
-        />
-        <Permission
-          title="Guests can add songs"
-          detail={value.allow_song_additions ? undefined : 'Guests can’t add songs.'}
-          checked={value.allow_song_additions}
-          onChange={(allow) => change({ allow_song_additions: allow })}
-        />
-        <Permission
-          title="Guests can skip songs"
-          detail={value.guests_can_skip ? undefined : 'Only you and the singer can skip.'}
-          checked={value.guests_can_skip}
-          onChange={(allow) => change({ guests_can_skip: allow })}
-        />
-        <ErrorText>{save.isError && errorMessage(save.error)}</ErrorText>
-      </section>
-
       <section className="flex flex-col gap-3">
         <SectionHeading title="Screen" />
+        <ScreenCard />
         <p className="text-[14px] leading-[1.45] text-muted">
           Keep the screen’s browser open.
         </p>
@@ -173,9 +152,29 @@ export default function SettingsPage() {
             />
           </div>
         )}
-        <ButtonLink to={`${base}/invite/tv`} state={{ switching: true }} variant="secondary" icon={icons.monitorSettings}>
-          {state.display_connected ? 'Switch screen' : 'Connect a screen'}
-        </ButtonLink>
+      </section>
+
+      <section className="flex flex-col">
+        <SectionHeading title="Who can do what" aside={save.isPending ? 'Saving…' : null} />
+        <Permission
+          title="Lock the room"
+          detail={value.is_locked ? 'Locked. No one new can join.' : undefined}
+          checked={value.is_locked}
+          onChange={(locked) => change({ is_locked: locked })}
+        />
+        <Permission
+          title="Guests can add songs"
+          detail={value.allow_song_additions ? undefined : 'Guests can’t add songs.'}
+          checked={value.allow_song_additions}
+          onChange={(allow) => change({ allow_song_additions: allow })}
+        />
+        <Permission
+          title="Guests can skip songs"
+          detail={value.guests_can_skip ? undefined : 'Only you and the singer can skip.'}
+          checked={value.guests_can_skip}
+          onChange={(allow) => change({ guests_can_skip: allow })}
+        />
+        <ErrorText>{save.isError && errorMessage(save.error)}</ErrorText>
       </section>
 
       <section className="flex flex-col gap-3">

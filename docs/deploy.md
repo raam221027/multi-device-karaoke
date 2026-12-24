@@ -92,3 +92,23 @@ Vercel rewrites don't proxy WebSockets, so browsers connect to Reverb directly o
 - Reload a deep link such as `https://<vercel-domain>/join/ABCD`. It should load the SPA, not a 404.
 - Create a room on a phone using mobile data, then join from another phone on a different network by scanning the QR code.
 - Connect a laptop as the display, then search, add, play and skip a song.
+
+## Locking the API to the website (PROXY_SECRET)
+
+Without this, anyone can call the Railway address directly and type their own `X-Forwarded-For`, which dodges the
+per-address limits (room creation, code guessing, and the YouTube search quota behind them). With it, the API refuses
+anything that did not come through the Vercel proxy and takes the visitor's address from the proxy.
+
+It is off until the variable is set, and it needs the same value on both sides. **Set it in this order**, so the site
+never breaks:
+
+1. Pick a long random value, for example the output of `php -r "echo bin2hex(random_bytes(32));"`.
+2. **Vercel** → Project → Settings → Environment Variables: add `PROXY_SECRET` (Production, and any Preview that talks to a
+   Railway environment of its own). Then **redeploy**, since variables only apply to new deployments.
+3. **Railway** → the API service → Variables: add `PROXY_SECRET` with the same value. It redeploys by itself.
+4. Check: `curl https://<railway-domain>/api/health` should now answer **403**, and `https://videokehan.com/api/health` should still answer 200.
+
+To undo it, delete `PROXY_SECRET` on Railway (the check turns off at once on redeploy); Vercel can keep it.
+
+The real-time server is a separate service and is not covered by this. Limit who may connect to it by setting
+`REVERB_ALLOWED_ORIGINS=https://videokehan.com` on the Reverb service (it accepts any site by default).

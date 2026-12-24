@@ -99,9 +99,22 @@ function SetupChecklist() {
         ))}
       </ol>
       {!steps[1].done && (
-        <button type="button" onClick={skipInvite} className="w-fit rounded-full border border-line px-4 py-2 text-[14px] text-muted hover:border-accent">
-          Singing solo? Skip inviting
-        </button>
+        <div className="flex items-center gap-3 rounded-2xl border border-dashed border-accent/60 bg-accent-soft p-3.5">
+          <span className="flex size-11 shrink-0 items-center justify-center rounded-full bg-bg">
+            <Logo size={30} />
+          </span>
+          <span className="flex min-w-0 flex-1 flex-col">
+            <span className="text-[15px] font-bold">Singing solo?</span>
+            <span className="text-[13px] leading-[1.35] text-muted">No friends needed. You can skip inviting.</span>
+          </span>
+          <button
+            type="button"
+            onClick={skipInvite}
+            className="h-10 shrink-0 rounded-xl bg-accent px-4 text-[14px] font-bold text-accent-ink hover:brightness-105"
+          >
+            Skip
+          </button>
+        </div>
       )}
       {skipped && !steps[2].done && (
         <ButtonLink to={`${base}/search`} icon={icons.searchOnAccent}>

@@ -4,7 +4,7 @@ import * as icons from '../../assets/icons'
 import { useRoom, useRoomMutation } from '../../lib/roomContext'
 import { Button, ErrorText, Icon, Note, PageHeading, Screen, SectionHeading } from '../../components/ui'
 import { formatDuration, parseSongTitle, plural } from '../../lib/format'
-import { addSong, errorMessage, getAutocomplete, getSuggestions, searchSongs } from '../../lib/rooms'
+import { addSong, errorMessage, getAutocomplete, getSuggestions, isSearchBusy, searchSongs } from '../../lib/rooms'
 import type { QueueItem, Video } from '../../lib/types'
 
 // One-tap searches for people who'd rather browse than type: genres, eras, moods and artists.
@@ -142,7 +142,9 @@ export default function SearchPage() {
     getNextPageParam: (last) => last.next_page,
     enabled: submitted.length >= 2,
     staleTime: 10 * 60_000,
-    retry: false,
+    // A busy minute clears in seconds: try again twice by itself before showing the message.
+    retry: (count, error) => isSearchBusy(error) && count < 2,
+    retryDelay: 3000,
   })
   // YouTube pages can overlap, so keep each video once.
   const found = results.data?.pages

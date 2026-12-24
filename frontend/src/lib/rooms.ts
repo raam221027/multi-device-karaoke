@@ -128,6 +128,11 @@ export async function setPaused(roomId: number, paused: boolean): Promise<void> 
   await post<null>(`/rooms/${roomId}/playback/${paused ? 'pause' : 'resume'}`)
 }
 
+/** YouTube said "too many searches this minute": it clears in seconds, so the app tries again by itself. */
+export function isSearchBusy(error: unknown): boolean {
+  return error instanceof ApiError && error.status === 503 && (error.body as { busy?: boolean } | null)?.busy === true
+}
+
 /** Best human-readable message from an API failure. */
 export function errorMessage(error: unknown): string {
   if (error instanceof ApiError) {

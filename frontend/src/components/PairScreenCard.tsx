@@ -1,7 +1,8 @@
 import { QRCodeSVG } from 'qrcode.react'
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { ApiError } from '../lib/api'
+import type { DisplaySession } from '../lib/display'
 import { checkPairing, startPairing } from '../lib/pairing'
 import { publicOrigin } from '../lib/share'
 
@@ -13,8 +14,23 @@ const POLL_MS = 2500
  * "Run the party from your phone" on a computer or TV: a QR code that lets the host's phone make a room and connect
  * it to this screen. The screen waits for the phone, then moves to the video page by itself.
  */
-export default function PairScreenCard() {
+export default function PairScreenCard({
+  onPaired,
+  title = 'Run the party from your phone',
+  text = 'Scan with your phone, add your name, and this screen plays the videos. No code to type.',
+}: {
+  /** What to do once a phone connected this screen. Without it, go to the screen page. */
+  onPaired?: (session: DisplaySession) => void
+  title?: string
+  text?: string
+} = {}) {
   const navigate = useNavigate()
+  // The latest callback, read when a phone connects. Keeping it in a ref means a new function on each render
+  // (typing in the code box next to this card, say) never restarts the pairing.
+  const paired = useRef(onPaired)
+  useEffect(() => {
+    paired.current = onPaired
+  })
   const [token, setToken] = useState<string | null>(null)
   const [resting, setResting] = useState(false)
   const [round, setRound] = useState(0)
@@ -45,8 +61,11 @@ export default function PairScreenCard() {
       // A hidden tab has nobody to scan it: skip the question, keep the code.
       if (!document.hidden) {
         try {
-          if (await checkPairing(current)) {
-            if (!stopped) navigate('/display', { replace: true, state: { paired: true } })
+          const session = await checkPairing(current)
+          if (session) {
+            if (stopped) return
+            if (paired.current) paired.current(session)
+            else navigate('/display', { replace: true, state: { paired: true } })
             return
           }
         } catch (e) {
@@ -91,10 +110,8 @@ export default function PairScreenCard() {
         )}
       </div>
       <span className="flex flex-col gap-0.5">
-        <span className="text-[16px] font-bold">Run the party from your phone</span>
-        <span className="text-[14px] leading-[1.35] text-muted lg:text-[15px]">
-          Scan with your phone, add your name, and this screen plays the videos. No code to type.
-        </span>
+        <span className="text-[16px] font-bold">{title}</span>
+        <span className="text-[14px] leading-[1.35] text-muted lg:text-[15px]">{text}</span>
       </span>
     </div>
   )

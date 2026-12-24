@@ -5,6 +5,7 @@ import { Link, useLocation, useNavigate, useSearchParams } from 'react-router-do
 import * as icons from '../assets/icons'
 import CodeKeypad from '../components/CodeKeypad'
 import Padlock from '../components/Padlock'
+import PairScreenCard from '../components/PairScreenCard'
 import FestiveCountdown from '../components/FestiveCountdown'
 import ScoringScreen from '../components/ScoringScreen'
 import YouTubePlayer from '../components/YouTubePlayer'
@@ -291,7 +292,7 @@ function useWakeLock(active: boolean) {
   }, [active])
 }
 
-function ConnectScreen({ notice: endNotice, onConnected }: { notice?: string; onConnected: (s: DisplaySession) => void }) {
+function ConnectScreen({ notice: endNotice, onConnected }: { notice?: string; onConnected: (s: DisplaySession, options?: { armed: boolean }) => void }) {
   // This device was the screen until recently (maybe before a reload).
   const ended = displayEnded()
   // Picked "Use this device as the screen" on the home page: no need to ask again.
@@ -345,8 +346,8 @@ function ConnectScreen({ notice: endNotice, onConnected }: { notice?: string; on
       </div>
       <h1 className="text-[29px] leading-[1.15] font-bold">Connect this screen.</h1>
       <p className="text-[15px] leading-[1.45] text-muted">
-        This screen plays the karaoke videos and shows the invite between songs. Enter the room code from the host’s
-        phone or the Invite page.
+        This screen plays the karaoke videos and shows the invite between songs. Scan the QR code with the host’s phone,
+        or enter the room code.
       </p>
       {notice && <p className="rounded-xl bg-surface p-3 text-[14px] text-muted">{notice}</p>}
       {hosting ? (
@@ -392,6 +393,17 @@ function ConnectScreen({ notice: endNotice, onConnected }: { notice?: string; on
             <p className="rounded-xl bg-surface p-3 text-[14px] text-muted">
               Connecting will replace any screen already in this room.
             </p>
+          )}
+          {/* No code in the link: offer the scan, where the host's phone connects this screen by itself. */}
+          {!prefilled && (
+            <>
+              <PairScreenCard
+                title="Scan to connect"
+                text="On the host’s phone, scan this QR code. This screen connects by itself."
+                onPaired={(session) => onConnected(session, { armed: false })}
+              />
+              <p className="text-center text-[14px] text-muted">Or enter the room code</p>
+            </>
           )}
           {keypad ? (
             <div className="flex flex-col gap-2.5">
@@ -918,8 +930,9 @@ export default function DisplayPage() {
     return (
       <ConnectScreen
         notice={notice}
-        onConnected={(s) => {
-          setArmed(true)
+        onConnected={(s, options) => {
+          // A typed code is a tap, so sound can start right away. A scan has no tap on this screen: ask for one.
+          setArmed(options?.armed ?? true)
           setSession(s)
         }}
       />

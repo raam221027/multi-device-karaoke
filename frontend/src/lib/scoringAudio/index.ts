@@ -1,20 +1,21 @@
 import { releaseAudio, wakeAudio } from './context'
 import { arcadePack, type ScoringSoundPack, type Voice } from './pack'
+import { SAMPLE, scoreSample } from './sample'
 
 export { unlockAudio } from './context'
 export type { ScoringSoundPack } from './pack'
 
 /** The scoring screen's timeline in seconds. The screen and the sounds both follow it. */
 export const SCORING = {
-  /** The jingle plays, then the count-up starts. */
-  countFrom: 1.6,
-  /** The score lands, with the fanfare. */
-  revealAt: 4,
+  /** The build-up starts and the count-up begins. */
+  countFrom: 0.8,
+  /** The score lands, on the sound's final crash. */
+  revealAt: 9.5,
   /** The screen closes and the next song starts. */
-  total: 8.5,
+  total: 12.5,
 }
 
-const MAX_GAIN = 0.5
+const MAX_GAIN = 0.7
 // The background music sits well under the jingle and fanfare.
 const BED_LEVEL = 0.45
 const FADE_S = 0.15
@@ -86,12 +87,21 @@ export function playScoringAudio(volume: number, pack: ScoringSoundPack = arcade
     bedOut.gain.linearRampToValueAtTime(0, t0 + SCORING.total - 0.1)
     bedOut.connect(master)
 
-    voices = [
-      pack.intro(ctx, master, t0),
-      pack.bed(ctx, bedOut, t0 + SCORING.countFrom),
-      pack.drumRoll(ctx, master, t0 + SCORING.countFrom, SCORING.revealAt - SCORING.countFrom),
-      pack.fanfare(ctx, master, t0 + SCORING.revealAt),
-    ]
+    const sample = scoreSample()
+    if (sample) {
+      const src = ctx.createBufferSource()
+      src.buffer = sample
+      src.connect(master)
+      src.start(t0, SAMPLE.start, SAMPLE.length)
+      voices = [{ stop: (at) => src.stop(at) }]
+    } else {
+      voices = [
+        pack.intro(ctx, master, t0),
+        pack.bed(ctx, bedOut, t0 + SCORING.countFrom),
+        pack.drumRoll(ctx, master, t0 + SCORING.countFrom, SCORING.revealAt - SCORING.countFrom),
+        pack.fanfare(ctx, master, t0 + SCORING.revealAt),
+      ]
+    }
   })
 
   return handle

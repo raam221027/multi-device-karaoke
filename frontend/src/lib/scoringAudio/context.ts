@@ -6,6 +6,13 @@ type WebkitWindow = Window & { webkitAudioContext?: typeof AudioContext }
 let ctx: AudioContext | null = null
 let inUse = false
 
+/** Runs once the context exists, so the score sound can be fetched ahead of time. */
+let onCreated: ((ctx: AudioContext) => void) | null = null
+export function whenAudioReady(fn: (ctx: AudioContext) => void) {
+  onCreated = fn
+  if (ctx) fn(ctx)
+}
+
 /**
  * Browsers only let a page start sound after a tap. Call this inside one
  * (the Connect or "Tap to start" tap) so later scores can play on their own.
@@ -14,7 +21,10 @@ export function unlockAudio(): void {
   try {
     const Context = window.AudioContext ?? (window as WebkitWindow).webkitAudioContext
     if (!Context) return
-    ctx ??= new Context()
+    if (!ctx) {
+      ctx = new Context()
+      onCreated?.(ctx)
+    }
     // iPhones also want something played during the tap itself.
     const silence = ctx.createBufferSource()
     silence.buffer = ctx.createBuffer(1, 1, 22050)

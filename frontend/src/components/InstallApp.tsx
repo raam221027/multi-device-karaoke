@@ -1,7 +1,7 @@
 import { useRef, type ReactNode } from 'react'
 import * as icons from '../assets/icons'
 import { detectPlatform, useInstall, type InstallPlatform } from '../lib/install'
-import { Button, Icon } from './ui'
+import { Button, Icon, Logo } from './ui'
 
 function Step({ n, children }: { n: number; children: ReactNode }) {
   return (
@@ -60,6 +60,10 @@ export default function InstallApp() {
 
   return (
     <section className="flex items-center gap-3 rounded-2xl border border-line bg-surface p-4">
+      {/* The app icon, in the theme's colors, as it will look on the home screen. */}
+      <span className="flex size-12 shrink-0 items-center justify-center rounded-xl bg-bg">
+        <Logo size={36} />
+      </span>
       <span className="flex flex-1 flex-col gap-0.5">
         <span className="text-[16px] font-bold">Add Videokehan to your home screen</span>
         <span className="text-[14px] text-muted">Opens full-screen, like an app</span>

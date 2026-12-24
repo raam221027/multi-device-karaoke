@@ -126,7 +126,7 @@ function ContactFooter() {
 }
 
 const DEMO_LABEL =
-  "Demo: the host creates a room and connects a TV or laptop as the screen, friends join by scanning a QR code, " +
+  "Demo: the host creates a room and connects a TV or laptop as the screen, by typing a code or scanning a QR code, friends join by scanning a QR code, " +
   "everyone adds songs to a shared queue, the video plays with pause and skip from the phone, " +
   "a score with stars and confetti follows, and the host picks a color theme for the whole room";
 

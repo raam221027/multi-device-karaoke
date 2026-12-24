@@ -12,6 +12,8 @@ import {Scene7Score, SCENE7_FRAMES} from './scenes/Scene7Score';
 import {Scene8Theme, SCENE8_FRAMES} from './scenes/Scene8Theme';
 import {Scene9Closing, SCENE9_FRAMES} from './scenes/Scene9Closing';
 import {FPS, H, VOICE, W} from './theme';
+import {FullV2, FullV2Christmas, FULL_V2_FRAMES} from './v2/FullV2';
+import {FullV3, FullV3Christmas, FULL_V3_FRAMES} from './v3/FullV3';
 
 /** Storyboard preview: scenes 1 to 3. The rest follow once the look is approved. */
 const Storyboard: React.FC = () => (
@@ -98,6 +100,16 @@ export const Root: React.FC = () => (
     <Composition id="Full" component={Full} durationInFrames={FULL_FRAMES} fps={FPS} width={W} height={H} />
     <Composition id="FullChristmas" component={FullChristmas} durationInFrames={FULL_FRAMES} fps={FPS} width={W} height={H} />
     <Composition id="FullChristmasPortrait" component={FullChristmas} durationInFrames={FULL_FRAMES} fps={FPS} width={1080} height={1920} />
+    {/* The updated-system cut, kept beside the first one for comparison. */}
+    <Composition id="FullV2" component={FullV2} durationInFrames={FULL_V2_FRAMES} fps={FPS} width={W} height={H} />
+    <Composition id="FullV2Portrait" component={FullV2} durationInFrames={FULL_V2_FRAMES} fps={FPS} width={1080} height={1920} />
+    <Composition id="FullV2Christmas" component={FullV2Christmas} durationInFrames={FULL_V2_FRAMES} fps={FPS} width={W} height={H} />
+    <Composition id="FullV2ChristmasPortrait" component={FullV2Christmas} durationInFrames={FULL_V2_FRAMES} fps={FPS} width={1080} height={1920} />
+    {/* The third cut: the old order, updated for the new app (two ways to connect a screen, the solo card). */}
+    <Composition id="FullV3" component={FullV3} durationInFrames={FULL_V3_FRAMES} fps={FPS} width={W} height={H} />
+    <Composition id="FullV3Portrait" component={FullV3} durationInFrames={FULL_V3_FRAMES} fps={FPS} width={1080} height={1920} />
+    <Composition id="FullV3Christmas" component={FullV3Christmas} durationInFrames={FULL_V3_FRAMES} fps={FPS} width={W} height={H} />
+    <Composition id="FullV3ChristmasPortrait" component={FullV3Christmas} durationInFrames={FULL_V3_FRAMES} fps={FPS} width={1080} height={1920} />
     <Composition id="OgCard" component={OgCard} durationInFrames={1} fps={FPS} width={1200} height={630} />
     <Composition id="FullPortrait" component={Full} durationInFrames={FULL_FRAMES} fps={FPS} width={1080} height={1920} />
     <Composition id="Storyboard" component={Storyboard} durationInFrames={SCENE1_FRAMES + SCENE2_FRAMES + SCENE3_FRAMES} fps={FPS} width={W} height={H} />

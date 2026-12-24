@@ -10,7 +10,7 @@ class CreateRoomRequest extends FormRequest
     {
         return [
             'display_name' => ['required', 'string', 'min:1', 'max:30'],
-            'theme' => ['sometimes', 'string', 'in:midnight,magenta,ocean,sunset,daylight'],
+            'theme' => ['sometimes', 'string', 'in:midnight,magenta,ocean,sunset,daylight,pasko'],
         ];
     }
 }

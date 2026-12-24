@@ -1,17 +1,29 @@
 import { useEffect, useSyncExternalStore } from 'react'
 
-export type ThemeId = 'midnight' | 'magenta' | 'ocean' | 'sunset' | 'daylight'
+export type ThemeId = 'midnight' | 'magenta' | 'ocean' | 'sunset' | 'daylight' | 'pasko'
 
-export const themes: { id: ThemeId; name: string; mood: string; bg: string; accent: string }[] = [
+export const themes: { id: ThemeId; name: string; mood: string; bg: string; accent: string; seasonal?: boolean }[] = [
   { id: 'midnight', name: 'Midnight Lime', mood: 'Fresh and modern', bg: '#101115', accent: '#d4f578' },
   { id: 'magenta', name: 'Neon Magenta', mood: 'Party night', bg: '#130d17', accent: '#ff4fa3' },
   { id: 'ocean', name: 'Ocean Blue', mood: 'Calm and clean', bg: '#0c1119', accent: '#5ab0ff' },
   { id: 'sunset', name: 'Sunset Orange', mood: 'Warm and festive', bg: '#16110d', accent: '#ffa94d' },
   { id: 'daylight', name: 'Daylight', mood: 'Light, for bright rooms', bg: '#fafaf7', accent: '#4d7300' },
+  { id: 'pasko', name: 'Paskong Pinoy', mood: 'Maligayang Pasko!', bg: '#0c1511', accent: '#ff4d5e', seasonal: true },
 ]
 
 /** The microphone logo, recolored for each theme (files in public/logos). */
 export const logoSrc = (id: ThemeId) => `/logos/mic-${id}.png`
+
+/** Christmas season: November 1 to January 6 (the Ber months through Three Kings). */
+export function isChristmasSeason(now: Date = new Date()): boolean {
+  const month = now.getMonth() // 0 = January
+  return month >= 10 || (month === 0 && now.getDate() <= 6)
+}
+
+/** The themes to offer: seasonal ones only in season, or when one is already chosen. */
+export function visibleThemes(current?: string) {
+  return themes.filter((t) => !t.seasonal || isChristmasSeason() || t.id === current)
+}
 
 const KEY = 'videokehan-theme'
 const DEFAULT: ThemeId = 'midnight'
@@ -28,7 +40,8 @@ function read(): ThemeId {
   } catch {
     // Storage blocked: fall through to the default.
   }
-  // First visit: follow the phone's own light/dark setting.
+  // Nobody has chosen yet: Christmas colors in the season, otherwise follow the phone's light/dark setting.
+  if (isChristmasSeason()) return 'pasko'
   return window.matchMedia?.('(prefers-color-scheme: light)').matches ? 'daylight' : DEFAULT
 }
 

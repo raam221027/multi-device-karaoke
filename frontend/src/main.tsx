@@ -5,6 +5,7 @@ import { createRoot } from 'react-dom/client'
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom'
 import RoomEndedModal from './components/RoomEndedModal.tsx'
 import RoomLayout from './components/RoomLayout.tsx'
+import Snow from './components/Snow.tsx'
 import './index.css'
 import './lib/install.ts'
 import './lib/theme.ts'
@@ -67,6 +68,7 @@ createRoot(document.getElementById('root')!).render(
           <Route path="/terms" element={<TermsPage />} />
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>
+        <Snow />
         <RoomEndedModal />
         <Analytics />
       </BrowserRouter>

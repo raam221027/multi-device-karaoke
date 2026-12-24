@@ -1,4 +1,4 @@
-import { setTheme, themes, useTheme, type ThemeId } from '../lib/theme'
+import { setTheme, useTheme, visibleThemes, type ThemeId } from '../lib/theme'
 
 /** Color theme choices. Saved on this device only. */
 export default function ThemePicker({
@@ -12,7 +12,7 @@ export default function ThemePicker({
   const current = value ?? own
   return (
     <div role="radiogroup" aria-label="Color theme" className="grid grid-cols-1 gap-2">
-      {themes.map((t) => {
+      {visibleThemes(current).map((t) => {
         const selected = t.id === current
         return (
           <button

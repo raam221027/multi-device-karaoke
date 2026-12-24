@@ -1,6 +1,7 @@
 import React from 'react';
 import {Audio, Img, interpolate, staticFile, useCurrentFrame} from 'remotion';
-import {C, FPS, THEMES} from '../theme';
+import {C, FPS} from '../theme';
+import {useFestive, useThemes} from '../festive';
 import {Backdrop, Sfx, useSpring} from '../ui';
 
 export const SCENE9_FRAMES = 315;
@@ -19,6 +20,8 @@ const TAGLINE = ['Your friends.', 'Your songs.', 'Your Videokehan.'];
 
 export const Scene9Closing: React.FC = () => {
   const frame = useCurrentFrame();
+  const THEMES = useThemes();
+  const festive = useFestive();
   const burst = useSpring(CRASH - 6, {damping: 12, stiffness: 140});
   const flash = interpolate(frame, [CRASH - 2, CRASH + 2, CRASH + 22], [0, 0.28, 0], {extrapolateLeft: 'clamp', extrapolateRight: 'clamp'});
   const out = interpolate(frame, [FADE_FROM, FADE_TO + 4], [1, 0.0], {extrapolateLeft: 'clamp', extrapolateRight: 'clamp'});
@@ -42,7 +45,7 @@ export const Scene9Closing: React.FC = () => {
     <Backdrop glow={theme.accent}>
       <Audio src={staticFile('score-sound.mp3')} startFrom={SOUND_START_S * FPS} volume={volume} />
       {/* No narration here: the tagline is text only. */}
-      {[120, 159, 198, 237].map((f, i) => (
+      {THEMES.map((_, i) => Math.round(120 + (i * (CRASH - 8 - 120)) / THEMES.length)).map((f, i) => (
         <Sfx key={f} at={f} name="pop" volume={0.3} rate={1 + i * 0.1} />
       ))}
 
@@ -73,7 +76,7 @@ export const Scene9Closing: React.FC = () => {
           <div style={{display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 24, transform: `scale(${0.4 + burst * 0.6})`, opacity: burst}}>
             <Img src={staticFile('logos/mic-midnight.png')} width={260} height={260} />
             <div style={{fontSize: 92, fontWeight: 800, letterSpacing: -2}}>Videokehan</div>
-            <div style={{fontSize: 34, color: C.muted, fontWeight: 700}}>Free · No sign-up · videokehan.com</div>
+            <div style={{fontSize: 34, color: C.muted, fontWeight: 700}}>{festive ? 'Maligayang Pasko at Manigong Bagong Taon! · videokehan.com' : 'Free · No sign-up · videokehan.com'}</div>
           </div>
         )}
       </div>

@@ -29,12 +29,32 @@ function SetupChecklist() {
   const { queue } = state
   const [sheet, setSheet] = useState(false)
 
+  // Singing alone? "Skip" counts the invite step as done. Remembered for this room, on this device.
+  const skipKey = `karaoke.skipInvite.${state.room.id}`
+  const [skipped, setSkipped] = useState(() => {
+    try {
+      return localStorage.getItem(skipKey) !== null
+    } catch {
+      return false
+    }
+  })
+  function skipInvite() {
+    try {
+      localStorage.setItem(skipKey, '1')
+    } catch {
+      // Not remembered after a reload, which is fine.
+    }
+    setSkipped(true)
+  }
+  const invited = phones(state.participants).length > 1
+
   const steps = [
     { label: 'Connect a screen', hint: queue.current || queue.upcoming.length > 0 ? 'Your song is waiting to play' : 'Play the videos on a TV or laptop', to: '', done: state.display_connected },
-    { label: 'Invite your friends', hint: 'Share the QR or code', to: `${base}/invite`, done: phones(state.participants).length > 1 },
+    { label: 'Invite your friends', hint: 'Optional. Share the QR or code', to: `${base}/invite`, done: invited || skipped, note: invited ? null : 'Skipped' },
     { label: 'Add the first song', hint: 'Pick a song to start', to: `${base}/search`, done: !!queue.current || queue.upcoming.length > 0 },
   ]
-  if (steps.every((s) => s.done)) return null
+  // Friends are optional: a screen and a first song are all it takes to start.
+  if (steps[0].done && steps[2].done) return null
   const active = steps.findIndex((s) => !s.done)
 
   return (
@@ -61,6 +81,7 @@ function SetupChecklist() {
               <span className="flex min-w-0 flex-1 flex-col">
                 <span className="text-[15px] font-bold">{step.label}</span>
                 {!step.done && <span className="text-[13px] text-muted">{step.hint}</span>}
+                {step.done && 'note' in step && step.note && <span className="text-[13px] text-muted">{step.note}</span>}
               </span>
               {!step.done &&
                 (i === active ? (
@@ -75,6 +96,11 @@ function SetupChecklist() {
           </li>
         ))}
       </ol>
+      {!steps[1].done && (
+        <button type="button" onClick={skipInvite} className="w-fit py-1 text-[14px] text-muted underline">
+          Singing solo? Skip inviting
+        </button>
+      )}
       <ConnectScreenSheet open={sheet} onClose={() => setSheet(false)} />
     </section>
   )

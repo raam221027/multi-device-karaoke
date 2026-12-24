@@ -1,7 +1,8 @@
 import React from 'react';
 import {Audio, Img, staticFile, useCurrentFrame} from 'remotion';
 import {exitFade} from '../helpers';
-import {C, THEMES, VOICE} from '../theme';
+import {C, VOICE} from '../theme';
+import {useThemes} from '../festive';
 import {Backdrop, Caption, Phone, Sfx, Tv, useLayout, useSpring} from '../ui';
 
 export const SCENE8_FRAMES = 150;
@@ -12,6 +13,7 @@ const FIRST = 24;
 
 export const Scene8Theme: React.FC = () => {
   const frame = useCurrentFrame();
+  const THEMES = useThemes();
   const {p} = useLayout();
   const phone = useSpring(0);
   const tv = useSpring(8);
@@ -24,7 +26,7 @@ export const Scene8Theme: React.FC = () => {
       <Audio src={staticFile(VOICE.theme.file)} startFrom={0} />
       <Sfx at={0} name="whoosh-in" volume={0.51} />
       <Sfx at={8} name="whoosh-in" volume={0.48} />
-      {[20, 48, 76].map((f) => (
+      {THEMES.slice(1).map((_, k) => FIRST - 4 + k * STEP).map((f) => (
         <React.Fragment key={f}>
           <Sfx at={f} name="click" volume={0.5} />
           <Sfx at={f + 4} name="shimmer" volume={0.28} />

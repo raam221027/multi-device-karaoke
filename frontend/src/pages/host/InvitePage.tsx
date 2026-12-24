@@ -90,6 +90,10 @@ export default function InvitePage() {
         )}
       </div>
 
+      <Link to={`${base}/search`} className="text-center text-[15px] font-bold text-accent">
+        Just me? Pick a song now →
+      </Link>
+
       <div className="flex items-center gap-2.5">
         <Icon src={icons.smartphone} size={20} />
         <p className="flex-1 text-[14px] leading-[1.45] text-muted">

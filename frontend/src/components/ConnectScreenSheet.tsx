@@ -48,6 +48,10 @@ export default function ConnectScreenSheet({ open, onClose }: { open: boolean; o
         <p className="text-[14px] leading-[1.35] text-muted">Using a phone or tablet?<br />Scan this instead.</p>
       </div>
 
+      <p className="text-center text-[13px] leading-[1.4] text-muted">
+        Only have one device? Open {publicHost()}/display on a laptop or a TV browser.
+      </p>
+
       <Button onClick={onClose}>Done</Button>
     </Sheet>
   )

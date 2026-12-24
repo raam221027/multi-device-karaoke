@@ -1,6 +1,7 @@
 import React from 'react';
 import {Audio, Composition, Sequence, Series, interpolate, staticFile} from 'remotion';
 import {OgCard} from './OgCard';
+import {CornerParols, FestiveContext, LightsLayer, SnowLayer} from './festive';
 import {Scene1Intro, SCENE1_FRAMES} from './scenes/Scene1Intro';
 import {Scene2Create, SCENE2_FRAMES} from './scenes/Scene2Create';
 import {Scene3Connect, SCENE3_FRAMES} from './scenes/Scene3Connect';
@@ -82,9 +83,21 @@ const Full: React.FC = () => (
   </>
 );
 
+/** The Christmas edition: the same video with snow, parols, a festive score and Paskong Pinoy. */
+const FullChristmas: React.FC = () => (
+  <FestiveContext.Provider value={true}>
+    <Full />
+    <SnowLayer />
+    <LightsLayer />
+    <CornerParols />
+  </FestiveContext.Provider>
+);
+
 export const Root: React.FC = () => (
   <>
     <Composition id="Full" component={Full} durationInFrames={FULL_FRAMES} fps={FPS} width={W} height={H} />
+    <Composition id="FullChristmas" component={FullChristmas} durationInFrames={FULL_FRAMES} fps={FPS} width={W} height={H} />
+    <Composition id="FullChristmasPortrait" component={FullChristmas} durationInFrames={FULL_FRAMES} fps={FPS} width={1080} height={1920} />
     <Composition id="OgCard" component={OgCard} durationInFrames={1} fps={FPS} width={1200} height={630} />
     <Composition id="FullPortrait" component={Full} durationInFrames={FULL_FRAMES} fps={FPS} width={1080} height={1920} />
     <Composition id="Storyboard" component={Storyboard} durationInFrames={SCENE1_FRAMES + SCENE2_FRAMES + SCENE3_FRAMES} fps={FPS} width={W} height={H} />

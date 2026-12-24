@@ -5,6 +5,7 @@ import { Link, useLocation, useNavigate, useSearchParams } from 'react-router-do
 import * as icons from '../assets/icons'
 import CodeKeypad from '../components/CodeKeypad'
 import Padlock from '../components/Padlock'
+import FestiveCountdown from '../components/FestiveCountdown'
 import ScoringScreen from '../components/ScoringScreen'
 import YouTubePlayer from '../components/YouTubePlayer'
 import { Button, ButtonLink, ErrorText, Icon, Logo, TextInput } from '../components/ui'
@@ -31,7 +32,7 @@ import { randomScore } from '../lib/score'
 import { unlockAudio } from '../lib/scoringAudio'
 import { errorMessage, getMe, normalizeCode } from '../lib/rooms'
 import { joinUrl, publicHost } from '../lib/share'
-import { useDarkScreen, useRoomTheme } from '../lib/theme'
+import { useDarkScreen, useRoomTheme, useTheme } from '../lib/theme'
 import type { QueueItem, RoomState } from '../lib/types'
 import { useRoomChannel } from '../lib/useRoomChannel'
 
@@ -574,6 +575,7 @@ function NowPlaying({ state, blocked, portrait, fullscreen }: {
   const next = state.queue.upcoming[0]
   const paused = state.room.playback_status === 'paused'
   const swapNotice = useSwapNotice(current)
+  const festive = useTheme() === 'pasko'
 
   // A phone held upright: the video keeps the full width and this sits below it.
   if (portrait) {
@@ -676,6 +678,8 @@ function NowPlaying({ state, blocked, portrait, fullscreen }: {
       )}
 
       {fullscreen && <FullscreenButton fullscreen={fullscreen} compact />}
+      {/* Christmas: a countdown and parols fill the empty bottom of the panel. */}
+      {festive && <FestiveCountdown />}
     </aside>
   )
 }

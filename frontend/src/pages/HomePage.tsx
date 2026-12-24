@@ -8,7 +8,9 @@ import {
   type Ref,
 } from "react";
 import { QRCodeSVG } from "qrcode.react";
+import Lights from '../components/Lights'
 import ThemeMenu from '../components/ThemeMenu'
+import { isChristmasSeason, useTheme } from '../lib/theme'
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import landingPhoto from "../assets/landing-photo.jpg";
 import * as icons from "../assets/icons";
@@ -80,6 +82,13 @@ function ResumeSession() {
 }
 
 const SHOW_DEMO = true;
+
+// November 1 to January 6 the Christmas edition of the video plays (snow, parols, a festive score).
+const XMAS = isChristmasSeason();
+const DEMO_WIDE = XMAS ? "/demo-christmas-wide.mp4" : "/demo-wide.mp4";
+const DEMO_WIDE_POSTER = XMAS ? "/demo-christmas-wide-poster.jpg" : "/demo-wide-poster.jpg";
+const DEMO_TALL = XMAS ? "/demo-christmas.mp4" : "/demo.mp4";
+const DEMO_TALL_POSTER = XMAS ? "/demo-christmas-poster.jpg" : "/demo-poster.jpg";
 
 // Read once per page load, so rendering stays pure.
 const YEAR = new Date().getFullYear();
@@ -259,8 +268,8 @@ function DemoDialog({ ref }: { ref: Ref<DemoHandle> }) {
             <video
               ref={big}
               key={wide ? "wide" : "tall"}
-              src={wide ? "/demo-wide.mp4" : "/demo.mp4"}
-              poster={wide ? "/demo-wide-poster.jpg" : "/demo-poster.jpg"}
+              src={wide ? DEMO_WIDE : DEMO_TALL}
+              poster={wide ? DEMO_WIDE_POSTER : DEMO_TALL_POSTER}
               controls={!touch}
               loop
               playsInline
@@ -380,6 +389,7 @@ export default function HomePage() {
   const [name, setName] = useState("");
   const [code, setCode] = useState("");
   const demo = useRef<DemoHandle>(null);
+  const festive = useTheme() === "pasko";
 
   const create = useMutation({
     mutationFn: () => createRoom(name.trim()),
@@ -399,6 +409,10 @@ export default function HomePage() {
 
   return (
     <main className="mx-auto flex min-h-screen max-w-md flex-col gap-[22px] px-5 py-6 lg:max-w-2xl">
+      {/* Christmas: a string of lights across the top, edge to edge. */}
+      {festive && (
+        <Lights viewW={400} count={12} swags={3} sag={9} className="-mx-5 -mt-6 -mb-3 max-w-none" style={{ width: 'calc(100% + 2.5rem)' }} />
+      )}
       <header className="flex items-center justify-between gap-3">
         <div className="flex items-center gap-2">
           <Logo size={34} />
@@ -406,6 +420,12 @@ export default function HomePage() {
         </div>
         <ThemeMenu />
       </header>
+
+      {festive && (
+        <p className="page-in rounded-2xl bg-accent-soft p-3 text-center text-[15px] font-bold text-accent">
+          🎄 Pasko na! Sing with your barkada
+        </p>
+      )}
 
       {notice && (
         <p className="rounded-xl bg-surface p-3 text-center text-[14px] text-muted">
@@ -560,7 +580,7 @@ export default function HomePage() {
             className="relative aspect-[1680/800] w-full overflow-hidden rounded-3xl border border-line"
           >
             <img
-              src="/demo-wide-poster.jpg"
+              src={DEMO_WIDE_POSTER}
               alt=""
               className="size-full object-cover"
             />

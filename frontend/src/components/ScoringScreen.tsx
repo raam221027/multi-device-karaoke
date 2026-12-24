@@ -1,6 +1,9 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { shortSongName } from '../lib/format'
-import { scoreMessage } from '../lib/score'
+import { isTopScore, scoreMessage } from '../lib/score'
+import { useTheme } from '../lib/theme'
+import Lights from './Lights'
+import { Parols } from './Parol'
 import { playScoringAudio, SCORING, type ScoringAudio } from '../lib/scoringAudio'
 import type { QueueItem } from '../lib/types'
 
@@ -9,6 +12,8 @@ const RING_SCALE: Record<number, number> = { 1: 1.9, 2: 2.2, 3: 2.6 }
 const RING_R = 44
 const RING_C = 2 * Math.PI * RING_R
 const CONFETTI = ['var(--color-accent)', 'var(--color-lilac)', 'var(--color-peach)', 'var(--color-ink)']
+// Christmas: red, green, gold and white.
+const CONFETTI_PASKO = ['var(--color-accent)', '#3fbf7f', 'var(--color-gold)', 'var(--color-ink)']
 
 /** 2 to 5 stars: scores run 72 to 100, so this spreads them out. */
 function starsFor(score: number): number {
@@ -82,11 +87,20 @@ export default function ScoringScreen({ item, score, volume, onDone }: {
   }, [volume])
 
   const stars = starsFor(score)
+  const festive = useTheme() === 'pasko'
+  const confetti = festive ? CONFETTI_PASKO : CONFETTI
+  const star = festive && isTopScore(score)
   const progress = (shown ?? 0) / 100
   const digits = Math.min(3, String(shown ?? 0).length)
 
   return (
     <main className="relative flex h-full flex-col items-center justify-center gap-[2.5cqh] overflow-hidden bg-screen p-[4cqw] text-center">
+      {festive && (
+        <div className="pointer-events-none absolute inset-x-0 top-0">
+          <Lights viewW={1000} count={30} swags={6} sag={16} bright={revealed} />
+        </div>
+      )}
+      {festive && <Parols bright={revealed} />}
       {/* A soft glow behind everything that blooms when the score lands. */}
       <div
         aria-hidden
@@ -95,7 +109,7 @@ export default function ScoringScreen({ item, score, volume, onDone }: {
       />
 
       <div className="relative flex max-w-full animate-score-in flex-col items-center gap-[0.8cqh]">
-        <p className="text-[length:max(13px,min(1.8cqw,3.2cqh))] font-semibold tracking-[0.25em] text-accent">YOUR SCORE</p>
+        <p className="text-[length:max(13px,min(1.8cqw,3.2cqh))] font-semibold tracking-[0.25em] text-gold">YOUR SCORE</p>
         <p className="max-w-full truncate text-[length:max(20px,min(3.6cqw,6.5cqh))] leading-tight font-bold">
           {item.added_by.display_name}
         </p>
@@ -110,26 +124,26 @@ export default function ScoringScreen({ item, score, volume, onDone }: {
           width: `calc(var(--f) * ${RING_SCALE[digits]})`,
           height: `calc(var(--f) * ${RING_SCALE[digits]})`,
         }}>
-        <svg viewBox="0 0 100 100" className="absolute inset-0 size-full -rotate-90" aria-hidden>
+        <svg viewBox="0 0 100 100" className="absolute inset-0 size-full -rotate-90 overflow-visible" aria-hidden>
           <circle cx="50" cy="50" r={RING_R} fill="none" stroke="var(--color-line)" strokeWidth="5" />
           <circle
             cx="50"
             cy="50"
             r={RING_R}
             fill="none"
-            stroke="var(--color-accent)"
+            stroke="var(--color-gold)"
             strokeWidth="5"
             strokeLinecap="round"
             strokeDasharray={RING_C}
             strokeDashoffset={RING_C * (1 - progress)}
-            className={revealed ? 'drop-shadow-[0_0_6px_var(--color-accent)]' : ''}
+            className={revealed ? 'drop-shadow-[0_0_6px_var(--color-gold)]' : ''}
           />
         </svg>
         <p
           key={revealed ? 'landed' : 'counting'}
           style={{ fontSize: 'var(--f)' }}
           className={`relative leading-none font-extrabold tabular-nums ${
-            revealed ? 'animate-score-pop text-accent motion-reduce:animate-none' : 'text-ink'
+            revealed ? 'animate-score-pop text-gold motion-reduce:animate-none' : 'text-ink'
           }`}>
           {shown ?? '··'}
         </p>
@@ -148,19 +162,23 @@ export default function ScoringScreen({ item, score, volume, onDone }: {
             <span
               key={i}
               className={`text-[length:max(24px,min(5cqw,8cqh))] leading-none ${
-                revealed && i < stars ? 'score-star text-accent' : 'text-line'
+                revealed && i < stars ? 'score-star text-gold' : 'text-line'
               }`}
               style={{ animationDelay: `${i * 140}ms` }}>
               ★
             </span>
           ))}
         </div>
-        <p className="animate-score-in text-[length:max(18px,min(3.2cqw,5.6cqh))] font-bold">{scoreMessage(score)}</p>
+        <p className="animate-score-in max-w-[62cqw] text-[length:max(18px,min(3.2cqw,5.6cqh))] leading-tight font-bold">
+          {star && <span className="score-star mr-[0.5cqw] inline-block text-gold">★</span>}
+          {scoreMessage(score, festive)}
+          {star && <span className="score-star ml-[0.5cqw] inline-block text-gold">★</span>}
+        </p>
       </div>
 
       {revealed && (
         <div aria-hidden className="pointer-events-none absolute inset-0 overflow-hidden motion-reduce:hidden">
-          {Array.from({ length: 28 }, (_, i) => (
+          {Array.from({ length: star ? 48 : 28 }, (_, i) => (
             <span
               key={i}
               className="score-confetti"
@@ -168,7 +186,7 @@ export default function ScoringScreen({ item, score, volume, onDone }: {
                 left: `${(i * 37) % 100}%`,
                 animationDelay: `${(i * 53) % 700}ms`,
                 animationDuration: `${2200 + ((i * 131) % 1400)}ms`,
-                background: CONFETTI[i % CONFETTI.length],
+                background: confetti[i % confetti.length],
               }}
             />
           ))}

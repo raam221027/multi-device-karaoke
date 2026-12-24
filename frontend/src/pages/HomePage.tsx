@@ -7,7 +7,6 @@ import {
   type FormEvent,
   type Ref,
 } from "react";
-import { QRCodeSVG } from "qrcode.react";
 import Lights from '../components/Lights'
 import ThemeMenu from '../components/ThemeMenu'
 import { isChristmasSeason, useTheme } from '../lib/theme'
@@ -15,6 +14,7 @@ import { Link, useLocation, useNavigate } from "react-router-dom";
 import landingPhoto from "../assets/landing-photo.jpg";
 import * as icons from "../assets/icons";
 import InstallApp from "../components/InstallApp";
+import PairScreenCard from "../components/PairScreenCard";
 import {
   Button,
   ButtonLink,
@@ -26,7 +26,7 @@ import {
 import { api, getToken } from "../lib/api";
 import { createRoom, errorMessage, getMe, normalizeCode } from "../lib/rooms";
 import { detectPlatform } from "../lib/install";
-import { CONTACT_EMAIL, publicOrigin, useShare } from "../lib/share";
+import { CONTACT_EMAIL, useShare } from "../lib/share";
 
 type Health = { status: string; db: boolean; time: string };
 
@@ -460,24 +460,7 @@ export default function HomePage() {
             <ButtonLink to="/display" state={{ asScreen: true }}>
               Use this PC as the screen
             </ButtonLink>
-            <div className="flex items-center gap-4 rounded-2xl border border-line bg-surface p-4">
-              <div className="shrink-0 rounded-xl bg-white p-2">
-                <QRCodeSVG
-                  value={publicOrigin()}
-                  size={88}
-                  marginSize={0}
-                  title="Open Videokehan on your phone"
-                />
-              </div>
-              <span className="flex flex-col gap-0.5">
-                <span className="text-[16px] font-bold">
-                  Run the party from your phone
-                </span>
-                <span className="text-[14px] leading-[1.35] text-muted lg:text-[15px]">
-                  Scan, make a room on your phone, and this screen plays the videos.
-                </span>
-              </span>
-            </div>
+            <PairScreenCard />
           </>
         )}
 

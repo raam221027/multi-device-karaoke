@@ -1,4 +1,3 @@
-import { QRCodeSVG } from 'qrcode.react'
 import { useEffect, useRef } from 'react'
 // import { Link } from 'react-router-dom'
 import { deviceType } from '../lib/display'
@@ -20,8 +19,8 @@ function Thanks({ kind }: { kind: 'phone' | 'screen' }) {
   const dialog = useRef<HTMLDialogElement>(null)
   const { status, share } = useShare()
   const wasScreen = kind === 'screen'
-  // The QR code and the auto-close are for big screens (TV, laptop, tablet). A phone that was the screen can
-  // tap a button, and a QR code on a phone is no use, so it gets the phone version: share button, Maybe later.
+  // A TV, laptop or tablet screen has nobody to tap "Maybe later", so it closes by itself, with no QR code or share
+  // button (nobody scans or shares from a big screen). A phone that was the screen gets the phone version.
   const screen = wasScreen && deviceType() !== 'Mobile'
 
   useEffect(() => {
@@ -53,11 +52,7 @@ function Thanks({ kind }: { kind: 'phone' | 'screen' }) {
         </h2>
         {screen ? (
           <>
-            <div className="rounded-2xl bg-white p-3">
-              <QRCodeSVG value={publicOrigin()} size={168} /> {/* was supportUrl */}
-            </div>
-            <p className="text-[15px] text-muted">Support Videokehan by sharing with your barkada and family</p>
-            <p className="text-[14px] text-muted">Create a new room anytime to sing again.</p>
+            <p className="text-[15px] text-muted">Create a new room anytime to sing again.</p>
             <Button variant="secondary" onClick={dismissRoomEnded}>
               Close
             </Button>

@@ -739,6 +739,17 @@ function DisplayRoom({ session, armed, onArm, onEnd }: {
 
   useWakeLock(armed)
 
+  // On a computer or TV, any key (a remote's OK too) starts the show, as well as a click.
+  useEffect(() => {
+    if (armed) return
+    const start = () => {
+      unlockAudio()
+      onArm()
+    }
+    window.addEventListener('keydown', start)
+    return () => window.removeEventListener('keydown', start)
+  }, [armed, onArm])
+
   // Only a fresh answer may end or redirect the screen, never a cached one.
   const fresh = state.isFetchedAfterMount
   const gone = fresh && state.error instanceof ApiError && [401, 403, 404].includes(state.error.status)
@@ -818,10 +829,12 @@ function DisplayRoom({ session, armed, onArm, onEnd }: {
 
   // Browsers block sound until someone interacts with the page.
   if (!armed) {
+    const touch = isTouchScreen()
     return (
       <Stage sideways={canTurn && sideways}>
         <button
           type="button"
+          autoFocus
           onClick={() => {
             fillTouchScreen()
             unlockAudio()
@@ -829,8 +842,10 @@ function DisplayRoom({ session, armed, onArm, onEnd }: {
           }}
           className="flex h-full w-full flex-col items-center justify-center gap-4 bg-screen">
           <Icon src={icons.playBadge} size={48} />
-          <span className="text-[length:max(22px,3cqw)] font-bold">Tap to start the show</span>
-          <span className="text-[length:max(13px,1.6cqw)] text-muted">Tap once to turn on sound.</span>
+          <span className="text-[length:max(22px,3cqw)] font-bold">{touch ? 'Tap to start the show' : 'Press any key to start the show'}</span>
+          <span className="text-[length:max(13px,1.6cqw)] text-muted">
+            {touch ? 'Tap once to turn on sound.' : 'Or click anywhere. This turns on the sound.'}
+          </span>
           {isAppleTouch() && (
             <span className="max-w-[80cqw] text-[length:max(13px,1.6cqw)] text-muted">
               On iPhone, tap the video once when the first song appears. The next songs play by themselves.
@@ -885,8 +900,18 @@ export default function DisplayPage() {
   const [session, setSession] = useState(getDisplaySession)
   const [, setSearchParams] = useSearchParams()
   const navigate = useNavigate()
-  // Connecting is a tap, so a fresh connection can play sound right away.
-  const [armed, setArmed] = useState(false)
+  // Connecting by typing a code is a tap, so a fresh connection can play sound right away. A screen connected by a
+  // QR scan on someone else's phone had no tap here: it can start by itself only if the browser already counts a
+  // click or key press on this page (a TV remote's OK is a key press); otherwise it asks for one.
+  const paired = (useLocation().state as { paired?: boolean } | null)?.paired === true
+  const [armed, setArmed] = useState(
+    () => paired && !isTouchScreen() && !!(navigator as Navigator & { userActivation?: { hasBeenActive: boolean } }).userActivation?.hasBeenActive,
+  )
+  useEffect(() => {
+    if (armed && paired) unlockAudio()
+    // Only the first render decides this.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
   const [notice, setNotice] = useState<string>()
 
   if (!session) {

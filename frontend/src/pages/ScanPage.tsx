@@ -2,6 +2,7 @@ import { useEffect, useRef, useState, type PointerEvent } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import * as icons from '../assets/icons'
 import { ButtonLink, Card, Icon } from '../components/ui'
+import { pairTokenFromQr } from '../lib/pairing'
 import { codeFromQr, displayCodeFromQr } from '../lib/rooms'
 
 type CameraState = 'starting' | 'scanning' | { problem: string }
@@ -132,7 +133,12 @@ export default function ScanPage() {
 
       const code = codeFromQr(qr.data)
       const displayCode = displayCodeFromQr(qr.data)
-      if (code) {
+      const pairToken = pairTokenFromQr(qr.data)
+      if (pairToken) {
+        // A computer or TV asking to be connected to the room this phone hosts.
+        stop()
+        navigate(`/pair/${pairToken}`, { replace: true })
+      } else if (code) {
         stop()
         navigate(`/join/${code}`, { replace: true })
       } else if (displayCode) {

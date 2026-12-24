@@ -30,6 +30,11 @@ class AppServiceProvider extends ServiceProvider
         // A signed-out device asking whether its room was closed. Reveals nothing but that.
         RateLimiter::for('room-closed', fn (Request $request) => Limit::perMinute(60)->by($request->ip()));
 
+        // Screens asking for a pairing QR, and a waiting screen asking every couple of seconds whether it was claimed.
+        RateLimiter::for('pair-create', fn (Request $request) => Limit::perMinute(10)->by($request->ip()));
+        RateLimiter::for('pair-poll', fn (Request $request) => Limit::perMinute(120)->by($request->ip()));
+        RateLimiter::for('pair-claim', fn (Request $request) => Limit::perMinute(20)->by('participant:'.$request->user()?->id));
+
         // YouTube search.list costs 100 of the default 10,000 daily quota units.
         RateLimiter::for('search', fn (Request $request) => Limit::perMinute(10)->by('participant:'.$request->user()?->id));
 

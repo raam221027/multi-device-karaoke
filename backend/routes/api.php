@@ -6,6 +6,7 @@ use App\Http\Controllers\ParticipantController;
 use App\Http\Controllers\PlaybackController;
 use App\Http\Controllers\QueueController;
 use App\Http\Controllers\RoomController;
+use App\Http\Controllers\ScreenPairingController;
 use App\Http\Controllers\SearchController;
 use App\Http\Controllers\SuggestionController;
 use Illuminate\Support\Facades\DB;
@@ -36,6 +37,10 @@ Route::middleware('throttle:room-code')->group(function () {
     Route::post('/rooms/display', [RoomController::class, 'joinAsDisplay']);
 });
 
+// A screen asks for a code to show as a QR; the host's phone claims it; the screen picks up its session.
+Route::post('/screens/pair', [ScreenPairingController::class, 'create'])->middleware('throttle:pair-create');
+Route::post('/screens/pair/{token}', [ScreenPairingController::class, 'show'])->where('token', '[A-Za-z0-9]{24}')->middleware('throttle:pair-poll');
+
 // Closing a room signs every device out, so a signed-out device asks this to
 // tell "the host closed it" from "you were removed".
 Route::get('/rooms/{room}/closed', [RoomController::class, 'closed'])->middleware('throttle:room-closed');
@@ -51,6 +56,7 @@ Route::middleware('auth:sanctum')->group(function () {
     // Host-only room management.
     Route::middleware('ability:host')->group(function () {
         Route::post('/rooms/{room}/close', [RoomController::class, 'close']);
+        Route::post('/rooms/{room}/pair-screen', [ScreenPairingController::class, 'claim'])->middleware('throttle:pair-claim');
         Route::post('/rooms/{room}/become-display', [RoomController::class, 'becomeDisplay']);
         Route::patch('/rooms/{room}', [RoomController::class, 'update']);
         Route::patch('/rooms/{room}/participants/{participant}', [ParticipantController::class, 'update']);

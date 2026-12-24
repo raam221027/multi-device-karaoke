@@ -12,6 +12,7 @@ import './lib/theme.ts'
 import DisplayPage from './pages/DisplayPage.tsx'
 import HomePage from './pages/HomePage.tsx'
 import JoinPage from './pages/JoinPage.tsx'
+import PairPage from './pages/PairPage.tsx'
 import { PrivacyPage, TermsPage } from './pages/LegalPages.tsx'
 import ScanPage from './pages/ScanPage.tsx'
 import SupportPage from './pages/SupportPage.tsx'
@@ -47,6 +48,7 @@ createRoot(document.getElementById('root')!).render(
           <Route path="/" element={<HomePage />} />
           <Route path="/scan" element={<ScanPage />} />
           <Route path="/join/:code" element={<JoinPage />} />
+          <Route path="/pair/:token" element={<PairPage />} />
           <Route path="/host/:roomId" element={<RoomLayout role="host" />}>
             {songRoutes}
             <Route path="invite" element={<InvitePage />} />

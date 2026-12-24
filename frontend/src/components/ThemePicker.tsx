@@ -33,7 +33,14 @@ export default function ThemePicker({
               <span className="size-4 rounded-full" style={{ background: t.accent }} />
             </span>
             <span className="flex min-w-0 flex-1 flex-col">
-              <span className="text-[15px] font-bold">{t.name}</span>
+              <span className="flex items-center gap-2 text-[15px] font-bold">
+                {t.name}
+                {t.seasonal && (
+                  <span className="rounded-full bg-accent-soft px-2 py-0.5 text-[11px] font-bold tracking-wide text-accent uppercase">
+                    Seasonal
+                  </span>
+                )}
+              </span>
               <span className="text-[13px] text-muted">{t.mood}</span>
             </span>
             {selected && <span className="text-[14px] font-bold text-accent">✓</span>}

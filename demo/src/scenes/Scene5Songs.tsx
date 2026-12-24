@@ -2,7 +2,7 @@ import React from 'react';
 import {Audio, staticFile, useCurrentFrame} from 'remotion';
 import {Avatar, exitFade, pop, ramp} from '../helpers';
 import {C, VOICE} from '../theme';
-import {Backdrop, Caption, Phone, Sfx, useSpring} from '../ui';
+import {Backdrop, Caption, Phone, Sfx, useLayout, useSpring} from '../ui';
 
 export const SCENE5_FRAMES = 160;
 
@@ -14,6 +14,7 @@ const SONGS = [
 
 export const Scene5Songs: React.FC = () => {
   const frame = useCurrentFrame();
+  const {p} = useLayout();
   const phone = useSpring(0);
   const panel = useSpring(14);
   const query = 'karaoke opm';
@@ -34,8 +35,8 @@ export const Scene5Songs: React.FC = () => {
       ))}
       <div style={{position: 'absolute', inset: 0, opacity: exitFade(frame, SCENE5_FRAMES)}}>
         {/* A phone searching and tapping + */}
-        <div style={{position: 'absolute', left: 300, top: 80, opacity: phone, transform: `translateX(${(1 - phone) * -260}px)`}}>
-          <Phone scale={0.92}>
+        <div style={{position: 'absolute', left: p ? 380 : 300, top: p ? 80 : 80, opacity: phone, transform: `translateX(${(1 - phone) * -260}px)`}}>
+          <Phone scale={p ? 0.82 : 0.92}>
             <div style={{fontSize: 26, fontWeight: 800}}>Find a song</div>
             <div style={{height: 52, borderRadius: 16, background: C.surface, border: `2px solid ${C.accent}`, display: 'flex', alignItems: 'center', padding: '0 14px', fontSize: 19}}>
               <span style={{marginRight: 10, color: C.accent}}>⌕</span>
@@ -64,7 +65,7 @@ export const Scene5Songs: React.FC = () => {
         </div>
 
         {/* The shared queue filling up */}
-        <div style={{position: 'absolute', left: 960, top: 190, width: 700, opacity: panel, transform: `translateX(${(1 - panel) * 260}px)`}}>
+        <div style={{position: 'absolute', left: p ? 90 : 960, top: p ? 810 : 190, width: p ? 900 : 700, opacity: panel, transform: `translateX(${(1 - panel) * 260}px)`}}>
           <div style={{display: 'flex', alignItems: 'baseline', justifyContent: 'space-between', marginBottom: 20}}>
             <div style={{fontSize: 40, fontWeight: 800}}>Shared queue</div>
             <div style={{fontSize: 24, color: C.accent, fontWeight: 700}}>{added} {added === 1 ? 'song' : 'songs'} waiting</div>

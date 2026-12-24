@@ -2,7 +2,7 @@ import React from 'react';
 import {Audio, Img, staticFile, useCurrentFrame} from 'remotion';
 import {exitFade} from '../helpers';
 import {C, THEMES, VOICE} from '../theme';
-import {Backdrop, Caption, Phone, Sfx, Tv, useSpring} from '../ui';
+import {Backdrop, Caption, Phone, Sfx, Tv, useLayout, useSpring} from '../ui';
 
 export const SCENE8_FRAMES = 150;
 
@@ -12,6 +12,7 @@ const FIRST = 24;
 
 export const Scene8Theme: React.FC = () => {
   const frame = useCurrentFrame();
+  const {p} = useLayout();
   const phone = useSpring(0);
   const tv = useSpring(8);
   const idx = frame < FIRST ? 0 : Math.min(THEMES.length - 1, Math.floor((frame - FIRST) / STEP) + 1);
@@ -31,8 +32,8 @@ export const Scene8Theme: React.FC = () => {
       ))}
       <div style={{position: 'absolute', inset: 0, opacity: exitFade(frame, SCENE8_FRAMES)}}>
         {/* Phone with the colour sheet */}
-        <div style={{position: 'absolute', left: 250, top: 70, opacity: phone, transform: `translateX(${(1 - phone) * -240}px)`}}>
-          <Phone scale={0.96}>
+        <div style={{position: 'absolute', left: p ? 374 : 250, top: p ? 70 : 70, opacity: phone, transform: `translateX(${(1 - phone) * -240}px)`}}>
+          <Phone scale={p ? 0.9 : 0.96}>
             <div style={{fontSize: 17, color: C.muted, textAlign: 'center'}}>Color theme</div>
             <div style={{fontSize: 28, fontWeight: 800, textAlign: 'center'}}>Pick a color</div>
             {THEMES.map((th, i) => {
@@ -52,8 +53,8 @@ export const Scene8Theme: React.FC = () => {
         </div>
 
         {/* The room's screen changes colour with it */}
-        <div style={{position: 'absolute', left: 800, top: 190, opacity: tv, transform: `translateX(${(1 - tv) * 300}px)`}}>
-          <Tv scale={0.9}>
+        <div style={{position: 'absolute', left: p ? 72 : 800, top: p ? 880 : 190, opacity: tv, transform: `translateX(${(1 - tv) * 300}px)`}}>
+          <Tv scale={p ? 0.95 : 0.9}>
             <div style={{position: 'absolute', inset: 0, background: t.bg}} />
             <div style={{position: 'absolute', inset: 0, background: `radial-gradient(520px 320px at 50% 45%, ${t.accent}33, transparent 70%)`}} />
             <div style={{position: 'absolute', inset: 0, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 64}}>

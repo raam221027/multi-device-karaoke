@@ -2,7 +2,7 @@ import React from 'react';
 import {Audio, staticFile, useCurrentFrame} from 'remotion';
 import {exitFade, ramp} from '../helpers';
 import {C, VOICE} from '../theme';
-import {Backdrop, Caption, Sfx, Tv, useSpring} from '../ui';
+import {Backdrop, Caption, Sfx, Tv, useLayout, useSpring} from '../ui';
 
 export const SCENE7_FRAMES = 150;
 
@@ -13,6 +13,7 @@ const CONFETTI = [C.accent, C.lilac, C.peach, C.ink];
 
 export const Scene7Score: React.FC = () => {
   const frame = useCurrentFrame();
+  const {p} = useLayout();
   const tv = useSpring(0, {damping: 18});
   const count = ramp(frame, 14, 92);
   const shown = Math.round(SCORE * (1 - (1 - count) ** 1.6));
@@ -31,8 +32,8 @@ export const Scene7Score: React.FC = () => {
         <Sfx key={i} at={98 + i * 5} name="ding" volume={0.35} rate={1 + i * 0.12} />
       ))}
       <div style={{position: 'absolute', inset: 0, display: 'flex', justifyContent: 'center', opacity: exitFade(frame, SCENE7_FRAMES)}}>
-        <div style={{marginTop: 70, opacity: tv, transform: `scale(${0.9 + tv * 0.1})`}}>
-          <Tv scale={1.12}>
+        <div style={{marginTop: p ? 600 : 70, opacity: tv, transform: `scale(${0.9 + tv * 0.1})`}}>
+          <Tv scale={p ? 1.0 : 1.12}>
             <div style={{position: 'absolute', inset: 0, background: `radial-gradient(60% 55% at 50% 46%, ${C.accentSoft}, transparent 70%)`, opacity: revealed ? 1 : 0.4}} />
             <div style={{position: 'absolute', inset: 0, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 10}}>
               <div style={{fontSize: 17, fontWeight: 800, letterSpacing: 5, color: C.accent}}>YOUR SCORE</div>

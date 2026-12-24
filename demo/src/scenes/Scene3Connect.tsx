@@ -1,7 +1,7 @@
 import React from 'react';
 import {Audio, interpolate, staticFile, useCurrentFrame} from 'remotion';
 import {C, VOICE} from '../theme';
-import {Backdrop, Caption, FakeQr, Logo, Phone, Sfx, Tv, useSpring} from '../ui';
+import {Backdrop, Caption, FakeQr, Logo, Phone, Sfx, Tv, useLayout, useSpring} from '../ui';
 
 export const SCENE3_FRAMES = 170;
 
@@ -9,6 +9,7 @@ const CODE = 'K7M2QX';
 
 export const Scene3Connect: React.FC = () => {
   const frame = useCurrentFrame();
+  const {p} = useLayout();
   const phone = useSpring(0);
   const tv = useSpring(10);
   const sheet = interpolate(frame, [14, 34, 104, 124], [0, 1, 1, 0], {extrapolateLeft: 'clamp', extrapolateRight: 'clamp'});
@@ -29,8 +30,8 @@ export const Scene3Connect: React.FC = () => {
       <Sfx at={120} name="pop" volume={0.4} />
       <div style={{position: 'absolute', inset: 0, opacity: exit}}>
         {/* Phone with the Connect-a-screen sheet */}
-        <div style={{position: 'absolute', left: 250, top: 80, opacity: phone, transform: `translateX(${(1 - phone) * -200}px)`}}>
-          <Phone scale={0.92}>
+        <div style={{position: 'absolute', left: p ? 345 : 250, top: p ? 790 : 80, opacity: phone, transform: `translateX(${(1 - phone) * -200}px)`}}>
+          <Phone scale={p ? 1.0 : 0.92}>
             <div style={{fontSize: 17, color: C.muted}}>Ana's Videokehan</div>
             <div style={{fontSize: 28, fontWeight: 800}}>Get your room ready</div>
             {['Connect a screen', 'Invite your friends', 'Add the first song'].map((label, i) => (
@@ -65,8 +66,8 @@ export const Scene3Connect: React.FC = () => {
         </div>
 
         {/* TV */}
-        <div style={{position: 'absolute', left: 860, top: 230, opacity: tv, transform: `translateX(${(1 - tv) * 300}px)`}}>
-          <Tv scale={0.9}>
+        <div style={{position: 'absolute', left: p ? 72 : 860, top: p ? 130 : 230, opacity: tv, transform: `translateX(${(1 - tv) * 300}px)`}}>
+          <Tv scale={p ? 0.95 : 0.9}>
             {/* Connect screen with the code being typed */}
             <div style={{position: 'absolute', inset: 0, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 22, opacity: 1 - connected}}>
               <Logo size={70} />

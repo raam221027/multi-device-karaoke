@@ -2,7 +2,7 @@ import React from 'react';
 import {Audio, staticFile, useCurrentFrame} from 'remotion';
 import {exitFade, ramp} from '../helpers';
 import {C, VOICE} from '../theme';
-import {Backdrop, Caption, Phone, Sfx, Tv, useSpring} from '../ui';
+import {Backdrop, Caption, Phone, Sfx, Tv, useLayout, useSpring} from '../ui';
 
 export const SCENE6_FRAMES = 170;
 
@@ -10,6 +10,7 @@ const press = (frame: number, at: number) => (frame >= at && frame < at + 8 ? 0.
 
 export const Scene6Sing: React.FC = () => {
   const frame = useCurrentFrame();
+  const {p} = useLayout();
   const tv = useSpring(0);
   const phone = useSpring(10);
   const paused = frame >= 66 && frame < 100;
@@ -30,8 +31,8 @@ export const Scene6Sing: React.FC = () => {
       <Sfx at={128} name="whoosh-in" volume={0.42} />
       <div style={{position: 'absolute', inset: 0, opacity: exitFade(frame, SCENE6_FRAMES)}}>
         {/* The TV playing a karaoke video */}
-        <div style={{position: 'absolute', left: 150, top: 150, opacity: tv, transform: `translateX(${(1 - tv) * -260}px)`}}>
-          <Tv scale={0.9}>
+        <div style={{position: 'absolute', left: p ? 72 : 150, top: p ? 120 : 150, opacity: tv, transform: `translateX(${(1 - tv) * -260}px)`}}>
+          <Tv scale={p ? 0.95 : 0.9}>
             <div style={{position: 'absolute', inset: 0, background: 'linear-gradient(135deg, #2a1b4d, #4a2a6e 45%, #7a3a6a)'}} />
             <div style={{position: 'absolute', inset: 0, background: 'radial-gradient(500px 300px at 50% 60%, rgba(255,180,120,0.25), transparent 70%)'}} />
             {/* Lyric lines (abstract bars, so no real lyrics) with a karaoke sweep */}
@@ -54,8 +55,8 @@ export const Scene6Sing: React.FC = () => {
         </div>
 
         {/* The phone remote: pause and skip */}
-        <div style={{position: 'absolute', left: 1180, top: 130, opacity: phone, transform: `translateX(${(1 - phone) * 300}px)`}}>
-          <Phone scale={0.86}>
+        <div style={{position: 'absolute', left: p ? 364 : 1180, top: p ? 790 : 130, opacity: phone, transform: `translateX(${(1 - phone) * 300}px)`}}>
+          <Phone scale={p ? 0.88 : 0.86}>
             <div style={{fontSize: 17, color: C.muted}}>Ana's Videokehan</div>
             <div style={{padding: 18, borderRadius: 22, background: C.surface, border: `2px solid ${C.accent}`}}>
               <div style={{fontSize: 14, color: C.accent, fontWeight: 800, letterSpacing: 1.5}}>NOW SINGING</div>

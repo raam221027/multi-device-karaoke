@@ -9,6 +9,12 @@ export function useSpring(delay = 0, config: Partial<{damping: number; stiffness
   return spring({frame: frame - delay, fps, config: {damping: 16, stiffness: 110, mass: 0.9, ...config}});
 }
 
+/** True when the video is tall (1080 x 1920) so scenes stack their devices vertically. */
+export function useLayout() {
+  const {width, height} = useVideoConfig();
+  return {p: height > width};
+}
+
 export function Backdrop({glow = C.accent, children}: {glow?: string; children?: React.ReactNode}) {
   const frame = useCurrentFrame();
   const drift = Math.sin(frame / 60) * 40;
@@ -73,6 +79,7 @@ export function Tv({scale = 1, children, style}: {scale?: number; children: Reac
  */
 export function Caption({text, start, frames}: {text: string; start: number; frames: number}) {
   const frame = useCurrentFrame();
+  const {p} = useLayout();
   const words = text.split(' ');
   const weights = words.map((w) => w.replace(/[^A-Za-z0-9']/g, '').length + 2);
   const total = weights.reduce((a, b) => a + b, 0);
@@ -80,8 +87,8 @@ export function Caption({text, start, frames}: {text: string; start: number; fra
   const enter = interpolate(frame, [start - 6, start + 6], [0, 1], {extrapolateLeft: 'clamp', extrapolateRight: 'clamp'});
   let acc = 0;
   return (
-    <div style={{position: 'absolute', left: 0, right: 0, bottom: 36, display: 'flex', justifyContent: 'center', opacity: enter, transform: `translateY(${(1 - enter) * 18}px)`}}>
-      <div style={{maxWidth: 1640, padding: '16px 40px 18px', borderRadius: 28, background: 'linear-gradient(rgba(9,10,13,0.35), rgba(9,10,13,0.7))', fontSize: 54, fontWeight: 800, lineHeight: 1.2, textAlign: 'center', letterSpacing: -0.5}}>
+    <div style={{position: 'absolute', left: 0, right: 0, bottom: p ? 70 : 36, display: 'flex', justifyContent: 'center', opacity: enter, transform: `translateY(${(1 - enter) * 18}px)`}}>
+      <div style={{maxWidth: p ? 990 : 1640, padding: '16px 40px 18px', borderRadius: 28, background: 'linear-gradient(rgba(9,10,13,0.35), rgba(9,10,13,0.7))', fontSize: p ? 52 : 54, fontWeight: 800, lineHeight: 1.2, textAlign: 'center', letterSpacing: -0.5}}>
         {words.map((w, i) => {
           const a = acc / total;
           acc += weights[i];

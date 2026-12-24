@@ -79,7 +79,7 @@ function ResumeSession() {
   );
 }
 
-const SHOW_DEMO = false;
+const SHOW_DEMO = true;
 
 // Read once per page load, so rendering stays pure.
 const YEAR = new Date().getFullYear();
@@ -92,17 +92,19 @@ function ContactFooter() {
 
   return (
     <p className="text-center text-[12px] leading-[1.45] text-muted lg:text-[13px]">
-      © {YEAR} Videokehan · Contact:{" "}
-      <a
-        href={`https://mail.google.com/mail/?view=cm&to=${CONTACT_EMAIL}`}
-        target="_blank"
-        rel="noopener noreferrer"
-        onClick={() => copy(CONTACT_EMAIL)}
-        className="text-accent"
-      >
-        {status === "copied" ? "Email copied!" : CONTACT_EMAIL}
-      </a>
-      <br />
+      {/* One straight line, even on a narrow Android phone: the size shrinks a touch instead of wrapping. */}
+      <span className="block text-[clamp(10px,3.2vw,12px)] whitespace-nowrap lg:text-[13px]">
+        © {YEAR} Videokehan · Contact:{" "}
+        <a
+          href={`https://mail.google.com/mail/?view=cm&to=${CONTACT_EMAIL}`}
+          target="_blank"
+          rel="noopener noreferrer"
+          onClick={() => copy(CONTACT_EMAIL)}
+          className="text-accent"
+        >
+          {status === "copied" ? "Email copied!" : CONTACT_EMAIL}
+        </a>
+      </span>
       <Link to="/privacy" className="inline-block py-2 text-accent">
         Privacy
       </Link>
@@ -115,8 +117,9 @@ function ContactFooter() {
 }
 
 const DEMO_LABEL =
-  "Demo: the host creates a room and shows the QR on a display (a TV, laptop, tablet or phone), a guest joins and queues songs, " +
-  "then the host hides the side panel, changes the scoring sound and turns scoring off";
+  "Demo: the host creates a room and connects a TV or laptop as the screen, friends join by scanning a QR code, " +
+  "everyone adds songs to a shared queue, the video plays with pause and skip from the phone, " +
+  "a score with stars and confetti follows, and the host picks a color theme for the whole room";
 
 /** A round "jump 5 seconds" button for the touch controls, with the 5 inside the arrow. */
 function SkipButton({
@@ -159,7 +162,7 @@ function DemoDialog({ ref }: { ref: Ref<DemoHandle> }) {
   const big = useRef<HTMLVideoElement>(null);
   const hideTimer = useRef<number | undefined>(undefined);
   const [wide, setWide] = useState(false);
-  // Phones and tablets get YouTube-style tap controls; mouse users keep the native ones.
+  // Tap (or click) the video to show the controls; they hide again on their own.
   const [touch, setTouch] = useState(false);
   const [chrome, setChrome] = useState(false);
   const [playing, setPlaying] = useState(false);
@@ -186,13 +189,13 @@ function DemoDialog({ ref }: { ref: Ref<DemoHandle> }) {
 
   useImperativeHandle(ref, () => ({
     open() {
+      // Wide video for landscape screens, tall video for phones held upright.
       setWide(
         window.matchMedia("(min-width: 768px) and (orientation: landscape)")
           .matches,
       );
-      setTouch(
-        window.matchMedia("(hover: none) and (pointer: coarse)").matches,
-      );
+      // Same controls for touch and mouse: they stay out of the way until you tap or click the video.
+      setTouch(true);
       dialog.current?.showModal();
       // After React swaps in the wide or tall video.
       window.setTimeout(start, 0);
@@ -262,10 +265,7 @@ function DemoDialog({ ref }: { ref: Ref<DemoHandle> }) {
               loop
               playsInline
               aria-label={DEMO_LABEL}
-              onPlay={() => {
-                setPlaying(true);
-                if (touch) poke();
-              }}
+              onPlay={() => setPlaying(true)}
               onPause={() => {
                 setPlaying(false);
                 window.clearTimeout(hideTimer.current);
@@ -550,7 +550,7 @@ export default function HomePage() {
         </p>
       </div>
 
-      {/* Demo hidden until the new walkthrough video is ready: set SHOW_DEMO to true. */}
+      {/* The how-it-works video. Set SHOW_DEMO to false to hide it again. */}
       {SHOW_DEMO && (
         <>
           <button

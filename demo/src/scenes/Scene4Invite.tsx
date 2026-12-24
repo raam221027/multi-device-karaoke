@@ -2,7 +2,7 @@ import React from 'react';
 import {Audio, staticFile, useCurrentFrame} from 'remotion';
 import {Avatar, exitFade, pop, ramp} from '../helpers';
 import {C, VOICE} from '../theme';
-import {Backdrop, Caption, FakeQr, Phone, Sfx, Tv, useSpring} from '../ui';
+import {Backdrop, Caption, FakeQr, Phone, Sfx, Tv, useLayout, useSpring} from '../ui';
 
 export const SCENE4_FRAMES = 170;
 const CODE = 'K7M2QX';
@@ -15,6 +15,7 @@ const GUESTS = [
 
 export const Scene4Invite: React.FC = () => {
   const frame = useCurrentFrame();
+  const {p} = useLayout();
   const tv = useSpring(0);
   const phone = useSpring(8);
   const NAME = 'Jane';
@@ -37,8 +38,8 @@ export const Scene4Invite: React.FC = () => {
       <Sfx at={144} name="pop" volume={0.45} rate={1.25} />
       <div style={{position: 'absolute', inset: 0, opacity: exitFade(frame, SCENE4_FRAMES)}}>
         {/* Host's screen with the invite QR */}
-        <div style={{position: 'absolute', left: 130, top: 130, opacity: tv, transform: `translateX(${(1 - tv) * -300}px)`}}>
-          <Tv scale={0.8}>
+        <div style={{position: 'absolute', left: p ? 72 : 130, top: p ? 110 : 130, opacity: tv, transform: `translateX(${(1 - tv) * -300}px)`}}>
+          <Tv scale={p ? 0.95 : 0.8}>
             <div style={{position: 'absolute', inset: 0, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 56}}>
               <div style={{display: 'flex', flexDirection: 'column', gap: 12}}>
                 <div style={{fontSize: 24, fontWeight: 800, color: C.accent}}>Videokehan</div>
@@ -51,8 +52,8 @@ export const Scene4Invite: React.FC = () => {
         </div>
 
         {/* A friend's phone: scan, type a name, join */}
-        <div style={{position: 'absolute', left: 1130, top: 90, opacity: phone, transform: `translateX(${(1 - phone) * 300}px)`}}>
-          <Phone scale={0.8}>
+        <div style={{position: 'absolute', left: p ? 394 : 1130, top: p ? 930 : 90, opacity: phone, transform: `translateX(${(1 - phone) * 300}px)`}}>
+          <Phone scale={p ? 0.75 : 0.8}>
             {scanning ? (
               <>
                 <div style={{fontSize: 24, fontWeight: 800, textAlign: 'center'}}>Scan to join</div>
@@ -84,8 +85,8 @@ export const Scene4Invite: React.FC = () => {
         </div>
 
         {/* Who's in the room */}
-        <div style={{position: 'absolute', left: 130, top: 710, display: 'flex', alignItems: 'center', gap: 22}}>
-          <div style={{fontSize: 26, fontWeight: 700, color: C.muted, width: 190}}>In the room</div>
+        <div style={{position: 'absolute', left: p ? 60 : 130, top: p ? 720 : 710, display: 'flex', alignItems: 'center', gap: p ? 18 : 22}}>
+          <div style={{fontSize: 26, fontWeight: 700, color: C.muted, width: p ? 150 : 190}}>In the room</div>
           {GUESTS.map((g, i) => {
             const s = g.at === 0 ? Math.min(1, tv) : pop(frame, g.at);
             return (

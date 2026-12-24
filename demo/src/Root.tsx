@@ -84,6 +84,7 @@ const Full: React.FC = () => (
 export const Root: React.FC = () => (
   <>
     <Composition id="Full" component={Full} durationInFrames={FULL_FRAMES} fps={FPS} width={W} height={H} />
+    <Composition id="FullPortrait" component={Full} durationInFrames={FULL_FRAMES} fps={FPS} width={1080} height={1920} />
     <Composition id="Storyboard" component={Storyboard} durationInFrames={SCENE1_FRAMES + SCENE2_FRAMES + SCENE3_FRAMES} fps={FPS} width={W} height={H} />
     <Composition id="Closing" component={Scene9Closing} durationInFrames={SCENE9_FRAMES} fps={FPS} width={W} height={H} />
   </>

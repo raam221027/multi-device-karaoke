@@ -1,7 +1,7 @@
 import React from 'react';
 import {Audio, interpolate, staticFile, useCurrentFrame} from 'remotion';
 import {C, VOICE} from '../theme';
-import {Backdrop, Caption, Logo, Phone, Sfx, useSpring} from '../ui';
+import {Backdrop, Caption, Logo, Phone, Sfx, useLayout, useSpring} from '../ui';
 
 export const SCENE2_FRAMES = 120;
 
@@ -14,6 +14,7 @@ const STEPS = [
 
 export const Scene2Create: React.FC = () => {
   const frame = useCurrentFrame();
+  const {p} = useLayout();
   const enter = useSpring(0);
   const typed = NAME.slice(0, Math.max(0, Math.floor((frame - 14) / 9)));
   const cursor = Math.floor(frame / 12) % 2 === 0;
@@ -35,8 +36,8 @@ export const Scene2Create: React.FC = () => {
       <Sfx at={86} name="pop" volume={0.35} rate={1.1} />
       <Sfx at={94} name="pop" volume={0.35} rate={1.2} />
       <div style={{position: 'absolute', inset: 0, display: 'flex', alignItems: 'center', justifyContent: 'center', opacity: exit}}>
-        <div style={{opacity: enter, transform: `translateY(${(1 - enter) * 120}px) scale(${0.92 + enter * 0.08})`, marginTop: -70}}>
-          <Phone scale={0.88}>
+        <div style={{opacity: enter, transform: `translateY(${(1 - enter) * 120}px) scale(${0.92 + enter * 0.08})`, marginTop: p ? -160 : -70}}>
+          <Phone scale={p ? 1.45 : 0.88}>
             {/* Screen 1: the landing form */}
             <div style={{position: 'absolute', inset: 0, padding: '58px 22px 22px', display: 'flex', flexDirection: 'column', gap: 16, opacity: formOpacity, transform: `translateX(${-toLive * 60}px)`}}>
               <div style={{display: 'flex', alignItems: 'center', gap: 10}}>

@@ -16,6 +16,7 @@ class UpdateRoomRequest extends FormRequest
             'show_side_strip' => ['sometimes', 'boolean'],
             'scoring_enabled' => ['sometimes', 'boolean'],
             'scoring_volume' => ['sometimes', 'integer', 'between:0,100'],
+            'theme' => ['sometimes', 'string', 'in:midnight,magenta,ocean,sunset,daylight'],
         ];
     }
 }

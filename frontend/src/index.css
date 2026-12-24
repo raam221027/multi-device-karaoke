@@ -47,6 +47,61 @@
   }
 }
 
+/* Color themes. Each one only overrides tokens; pick with <html data-theme="...">.
+   Midnight Lime is the default and lives in @theme above. */
+[data-theme="magenta"] {
+  --color-bg: #130d17;
+  --color-surface: #1e1625;
+  --color-surface-2: #2a2033;
+  --color-screen: #0b070e;
+  --color-line: #3d2f48;
+  --color-ink: #f8f5fa;
+  --color-muted: #b3a6bd;
+  --color-accent: #ff4fa3;
+  --color-accent-ink: #2a0716;
+  --color-accent-soft: #3a1a2e;
+}
+
+[data-theme="ocean"] {
+  --color-bg: #0c1119;
+  --color-surface: #151c28;
+  --color-surface-2: #1e2736;
+  --color-screen: #070a10;
+  --color-line: #2c3748;
+  --color-ink: #f4f7fb;
+  --color-muted: #9fadc2;
+  --color-accent: #5ab0ff;
+  --color-accent-ink: #07192b;
+  --color-accent-soft: #14293f;
+}
+
+[data-theme="sunset"] {
+  --color-bg: #16110d;
+  --color-surface: #211a14;
+  --color-surface-2: #2c231b;
+  --color-screen: #0d0a07;
+  --color-line: #40342a;
+  --color-ink: #fbf7f2;
+  --color-muted: #b8aa9b;
+  --color-accent: #ffa94d;
+  --color-accent-ink: #2a1700;
+  --color-accent-soft: #382612;
+}
+
+[data-theme="daylight"] {
+  --color-bg: #fafaf7;
+  --color-surface: #ffffff;
+  --color-surface-2: #eeeee8;
+  --color-line: #dcdcd2;
+  --color-ink: #1a1c22;
+  --color-muted: #5f6370;
+  --color-accent: #4d7300;
+  --color-accent-ink: #ffffff;
+  --color-accent-soft: #e6f0cc;
+  --color-danger: #c62828;
+  --color-danger-soft: #fbe3e3;
+}
+
 html,
 body,
 #root {

@@ -24,6 +24,7 @@ class RoomResource extends JsonResource
             'show_side_strip' => $this->show_side_strip,
             'scoring_enabled' => $this->scoring_enabled,
             'scoring_volume' => $this->scoring_volume,
+            'theme' => $this->theme,
             'playback_status' => $this->playback_status,
             'paused_at' => $this->paused_at,
             'paused_seconds' => $this->paused_seconds,

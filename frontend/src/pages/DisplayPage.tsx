@@ -7,7 +7,7 @@ import CodeKeypad from '../components/CodeKeypad'
 import Padlock from '../components/Padlock'
 import ScoringScreen from '../components/ScoringScreen'
 import YouTubePlayer from '../components/YouTubePlayer'
-import { Button, ButtonLink, ErrorText, Icon, TextInput } from '../components/ui'
+import { Button, ButtonLink, ErrorText, Icon, Logo, TextInput } from '../components/ui'
 import { ApiError, getToken } from '../lib/api'
 import {
   clearDisplayEnded,
@@ -31,6 +31,7 @@ import { randomScore } from '../lib/score'
 import { unlockAudio } from '../lib/scoringAudio'
 import { errorMessage, getMe, normalizeCode } from '../lib/rooms'
 import { joinUrl, publicHost } from '../lib/share'
+import { useDarkScreen, useRoomTheme } from '../lib/theme'
 import type { QueueItem, RoomState } from '../lib/types'
 import { useRoomChannel } from '../lib/useRoomChannel'
 
@@ -337,7 +338,7 @@ function ConnectScreen({ notice: endNotice, onConnected }: { notice?: string; on
         <Link to="/" aria-label="Back to the home page" className="-ml-2 flex size-11 items-center justify-center rounded-full hover:bg-surface">
           <span aria-hidden className="text-[22px] leading-none">←</span>
         </Link>
-        <Icon src={icons.micBrand} size={34} />
+        <Logo size={34} />
         <span className="text-[25px] font-extrabold">Videokehan</span>
       </div>
       <h1 className="text-[29px] leading-[1.15] font-bold">Connect this screen.</h1>
@@ -718,6 +719,8 @@ function DisplayRoom({ session, armed, onArm, onEnd }: {
     onEnd('Another screen took over, the host disconnected this one, or the room closed.')
   }, [gone, onEnd, session.roomId])
 
+  useRoomTheme(state.data?.room.theme)
+
   // The host handed this screen the host role (a swap): same token, now a phone.
   const navigate = useNavigate()
   const role = state.data?.me.role
@@ -844,6 +847,7 @@ function DisplayRoom({ session, armed, onArm, onEnd }: {
 
 /** The TV / laptop screen: plays the room's videos and shows the invite between songs. */
 export default function DisplayPage() {
+  useDarkScreen()
   const [session, setSession] = useState(getDisplaySession)
   const [, setSearchParams] = useSearchParams()
   const navigate = useNavigate()

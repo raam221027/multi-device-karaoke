@@ -1,0 +1,102 @@
+import { useEffect, useSyncExternalStore } from 'react'
+
+export type ThemeId = 'midnight' | 'magenta' | 'ocean' | 'sunset' | 'daylight'
+
+export const themes: { id: ThemeId; name: string; mood: string; bg: string; accent: string }[] = [
+  { id: 'midnight', name: 'Midnight Lime', mood: 'Fresh and modern', bg: '#101115', accent: '#d4f578' },
+  { id: 'magenta', name: 'Neon Magenta', mood: 'Party night', bg: '#130d17', accent: '#ff4fa3' },
+  { id: 'ocean', name: 'Ocean Blue', mood: 'Calm and clean', bg: '#0c1119', accent: '#5ab0ff' },
+  { id: 'sunset', name: 'Sunset Orange', mood: 'Warm and festive', bg: '#16110d', accent: '#ffa94d' },
+  { id: 'daylight', name: 'Daylight', mood: 'Light, for bright rooms', bg: '#fafaf7', accent: '#4d7300' },
+]
+
+/** The microphone logo, recolored for each theme (files in public/logos). */
+export const logoSrc = (id: ThemeId) => `/logos/mic-${id}.png`
+
+const KEY = 'videokehan-theme'
+const DEFAULT: ThemeId = 'midnight'
+const listeners = new Set<() => void>()
+
+function isTheme(v: unknown): v is ThemeId {
+  return themes.some((t) => t.id === v)
+}
+
+function read(): ThemeId {
+  try {
+    const saved = localStorage.getItem(KEY)
+    if (isTheme(saved)) return saved
+  } catch {
+    // Storage blocked: fall through to the default.
+  }
+  // First visit: follow the phone's own light/dark setting.
+  return window.matchMedia?.('(prefers-color-scheme: light)').matches ? 'daylight' : DEFAULT
+}
+
+function apply(id: ThemeId) {
+  document.documentElement.dataset.theme = id
+  const bg = themes.find((t) => t.id === id)?.bg
+  if (bg) document.querySelector('meta[name="theme-color"]')?.setAttribute('content', bg)
+  document.querySelector('link[rel="icon"]')?.setAttribute('href', logoSrc(id))
+}
+
+let current = read()
+// Inside a room everyone sees the host's theme; the TV never goes light.
+let roomTheme: ThemeId | null = null
+let darkScreen = false
+
+function effective(): ThemeId {
+  const id = roomTheme ?? current
+  return darkScreen && id === 'daylight' ? DEFAULT : id
+}
+
+function refresh() {
+  apply(effective())
+  listeners.forEach((l) => l())
+}
+
+apply(effective())
+
+/** Your own theme, used outside rooms. */
+export function setTheme(id: ThemeId) {
+  current = id
+  try {
+    localStorage.setItem(KEY, id)
+  } catch {
+    // Not saved, still applies for this visit.
+  }
+  refresh()
+}
+
+export function useTheme(): ThemeId {
+  return useSyncExternalStore(
+    (cb) => {
+      listeners.add(cb)
+      return () => listeners.delete(cb)
+    },
+    effective,
+  )
+}
+
+/** While in a room, show the theme its host picked. Your own choice returns when you leave. */
+export function useRoomTheme(id: string | undefined) {
+  useEffect(() => {
+    roomTheme = isTheme(id) ? id : null
+    refresh()
+    return () => {
+      roomTheme = null
+      refresh()
+    }
+  }, [id])
+}
+
+/** The TV screen stays dark so lyrics read well; a light theme is shown as Midnight there. */
+export function useDarkScreen() {
+  useEffect(() => {
+    darkScreen = true
+    refresh()
+    return () => {
+      darkScreen = false
+      refresh()
+    }
+  }, [])
+}

@@ -7,6 +7,7 @@ import { RoomContext } from '../lib/roomContext'
 import { useRoomState } from '../lib/useRoomState'
 import { UndoProvider } from './UndoToast'
 import { Loading } from './ui'
+import { useRoomTheme } from '../lib/theme'
 
 type Tab = { key: string; label: string; to: string; icon: string; activeIcon: string }
 
@@ -80,6 +81,7 @@ function BecomeDisplay({ roomId }: { roomId: number }) {
 export default function RoomLayout({ role }: { role: 'host' | 'guest' }) {
   const { roomId } = useParams()
   const query = useRoomState(roomId)
+  useRoomTheme(query.data?.room.theme)
 
   if (!query.data) return <Loading />
 

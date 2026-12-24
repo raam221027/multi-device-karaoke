@@ -2,6 +2,7 @@ import { useRef, useState, type FormEvent } from 'react'
 import { Link } from 'react-router-dom'
 import * as icons from '../../assets/icons'
 import { useRoom, useRoomMutation } from '../../lib/roomContext'
+import ThemePicker from '../../components/ThemePicker'
 import { ButtonLink, ErrorText, Icon, PageHeading, Screen, SectionHeading, Toggle } from '../../components/ui'
 import { phones, plural } from '../../lib/format'
 import { errorMessage, updateRoom } from '../../lib/rooms'
@@ -175,6 +176,14 @@ export default function SettingsPage() {
         <ButtonLink to={`${base}/invite/tv`} variant="secondary" icon={icons.monitorSettings}>
           {state.display_connected ? 'Switch screen' : 'Connect a screen'}
         </ButtonLink>
+      </section>
+
+      <section className="flex flex-col gap-3">
+        <SectionHeading title="Color theme" />
+        <p className="text-[14px] leading-[1.45] text-muted">
+          Everyone in the room, including the screen, sees the colors you pick.
+        </p>
+        <ThemePicker value={value.theme} onChange={(theme) => change({ theme })} />
       </section>
 
       <section className="flex flex-col gap-3 rounded-2xl border border-danger-soft p-4">

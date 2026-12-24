@@ -8,6 +8,7 @@ import {
   type Ref,
 } from "react";
 import { QRCodeSVG } from "qrcode.react";
+import ThemeMenu from '../components/ThemeMenu'
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import landingPhoto from "../assets/landing-photo.jpg";
 import * as icons from "../assets/icons";
@@ -17,6 +18,7 @@ import {
   ButtonLink,
   ErrorText,
   Icon,
+  Logo,
   TextInput,
 } from "../components/ui";
 import { api, getToken } from "../lib/api";
@@ -396,9 +398,10 @@ export default function HomePage() {
     <main className="mx-auto flex min-h-screen max-w-md flex-col gap-[22px] px-5 py-6 lg:max-w-2xl">
       <header className="flex items-center justify-between gap-3">
         <div className="flex items-center gap-2">
-          <Icon src={icons.micBrand} size={34} />
+          <Logo size={34} />
           <span className="text-[25px] font-extrabold">Videokehan</span>
         </div>
+        <ThemeMenu />
       </header>
 
       {notice && (
@@ -567,6 +570,7 @@ export default function HomePage() {
 
       <DemoDialog ref={demo} />
 
+      {/* Support card hidden for now — uncomment to bring it back.
       <Link
         to="/support"
         className="flex items-center gap-4 rounded-2xl border border-line bg-surface p-4 hover:border-accent"
@@ -585,6 +589,7 @@ export default function HomePage() {
         </span>
         <Icon src={icons.chevronRight} size={20} />
       </Link>
+      */}
 
       <ServerWarning />
       <p className="text-center text-[12px] leading-[1.45] text-muted lg:text-[13px]">

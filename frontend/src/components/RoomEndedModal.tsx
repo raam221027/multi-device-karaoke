@@ -1,6 +1,6 @@
 import { QRCodeSVG } from 'qrcode.react'
 import { useEffect, useRef } from 'react'
-import { Link } from 'react-router-dom'
+// import { Link } from 'react-router-dom'
 import { dismissRoomEnded, useRoomEnded } from '../lib/roomEnded'
 import { publicOrigin, useShare } from '../lib/share'
 import { Button } from './ui'
@@ -31,7 +31,8 @@ function Thanks({ kind }: { kind: 'phone' | 'screen' }) {
     return () => window.clearTimeout(timer)
   }, [screen])
 
-  const supportUrl = `${publicOrigin()}/support`
+  // Support page link hidden for now. To bring it back, restore this and the commented parts below.
+  // const supportUrl = `${publicOrigin()}/support`
 
   return (
     <dialog
@@ -49,9 +50,9 @@ function Thanks({ kind }: { kind: 'phone' | 'screen' }) {
         {screen ? (
           <>
             <div className="rounded-2xl bg-white p-3">
-              <QRCodeSVG value={supportUrl} size={168} />
+              <QRCodeSVG value={publicOrigin()} size={168} /> {/* was supportUrl */}
             </div>
-            <p className="text-[15px] text-muted">Scan to support, or share with your barkada</p>
+            <p className="text-[15px] text-muted">Support Videokehan by sharing with your barkada and family</p>
             <p className="text-[14px] text-muted">Create a new room anytime to sing again.</p>
             <Button variant="secondary" onClick={dismissRoomEnded}>
               Close
@@ -59,6 +60,8 @@ function Thanks({ kind }: { kind: 'phone' | 'screen' }) {
           </>
         ) : (
           <div className="flex w-full flex-col gap-2.5">
+            <p className="text-[15px] text-muted">Support Videokehan by sharing with your barkada and family.</p>
+            {/* Support button hidden for now — uncomment to bring it back.
             <Link
               to="/support"
               onClick={dismissRoomEnded}
@@ -66,8 +69,9 @@ function Thanks({ kind }: { kind: 'phone' | 'screen' }) {
             >
               Support Videokehan
             </Link>
+            */}
             <Button
-              variant="secondary"
+              variant="primary"
               onClick={() =>
                 void share({
                   title: 'Videokehan',

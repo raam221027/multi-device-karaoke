@@ -1,3 +1,4 @@
+import { logoSrc, useTheme } from '../lib/theme'
 import type { ButtonHTMLAttributes, InputHTMLAttributes, ReactNode } from 'react'
 import { Link, type LinkProps } from 'react-router-dom'
 import { avatarColor, initials } from '../lib/format'
@@ -16,6 +17,11 @@ export function Screen({ children }: { children: ReactNode }) {
 
 export function Icon({ src, size, className = '' }: { src: string; size: number; className?: string }) {
   return <img src={src} width={size} height={size} alt="" aria-hidden className={`shrink-0 ${className}`} />
+}
+
+/** Brand microphone, recolored to the current theme. */
+export function Logo({ size }: { size: number }) {
+  return <Icon src={logoSrc(useTheme())} size={size} />
 }
 
 export function Eyebrow({ children }: { children: ReactNode }) {

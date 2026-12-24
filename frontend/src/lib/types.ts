@@ -12,6 +12,7 @@ export type Room = {
   show_side_strip: boolean
   scoring_enabled: boolean
   scoring_volume: number
+  theme: string
   playback_status: 'playing' | 'paused'
   paused_at: string | null
   paused_seconds: number
@@ -99,4 +100,4 @@ export type RoomState = {
   fetchedAt: number
 }
 
-export type RoomSettings = Partial<Pick<Room, 'name' | 'is_locked' | 'allow_song_additions' | 'guests_can_skip' | 'show_side_strip' | 'scoring_enabled' | 'scoring_volume'>>
+export type RoomSettings = Partial<Pick<Room, 'name' | 'is_locked' | 'allow_song_additions' | 'guests_can_skip' | 'show_side_strip' | 'scoring_enabled' | 'scoring_volume' | 'theme'>>

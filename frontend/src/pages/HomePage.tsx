@@ -79,6 +79,8 @@ function ResumeSession() {
   );
 }
 
+const SHOW_DEMO = false;
+
 // Read once per page load, so rendering stays pure.
 const YEAR = new Date().getFullYear();
 /** A computer is usually the screen that plays the videos; the phone is the remote. */
@@ -548,26 +550,31 @@ export default function HomePage() {
         </p>
       </div>
 
-      <button
-        type="button"
-        onClick={() => demo.current?.open()}
-        aria-label="Watch how it works"
-        className="relative aspect-[1680/800] w-full overflow-hidden rounded-3xl border border-line"
-      >
-        <img
-          src="/demo-wide-poster.jpg"
-          alt=""
-          className="size-full object-cover"
-        />
-        <span className="absolute inset-0 flex flex-col items-center justify-center gap-2 bg-black/45">
-          <span className="flex size-14 items-center justify-center rounded-full bg-accent">
-            <Icon src={icons.playOnAccent} size={28} />
-          </span>
-          <span className="text-[15px] font-bold">See how it works</span>
-        </span>
-      </button>
+      {/* Demo hidden until the new walkthrough video is ready: set SHOW_DEMO to true. */}
+      {SHOW_DEMO && (
+        <>
+          <button
+            type="button"
+            onClick={() => demo.current?.open()}
+            aria-label="Watch how it works"
+            className="relative aspect-[1680/800] w-full overflow-hidden rounded-3xl border border-line"
+          >
+            <img
+              src="/demo-wide-poster.jpg"
+              alt=""
+              className="size-full object-cover"
+            />
+            <span className="absolute inset-0 flex flex-col items-center justify-center gap-2 bg-black/45">
+              <span className="flex size-14 items-center justify-center rounded-full bg-accent">
+                <Icon src={icons.playOnAccent} size={28} />
+              </span>
+              <span className="text-[15px] font-bold">See how it works</span>
+            </span>
+          </button>
 
-      <DemoDialog ref={demo} />
+          <DemoDialog ref={demo} />
+        </>
+      )}
 
       {/* Support card hidden for now — uncomment to bring it back.
       <Link

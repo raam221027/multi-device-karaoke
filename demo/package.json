@@ -1,0 +1,21 @@
+{
+  "name": "videokehan-demo",
+  "private": true,
+  "version": "0.0.0",
+  "scripts": {
+    "studio": "remotion studio src/index.ts",
+    "render:storyboard": "remotion render src/index.ts Storyboard out/storyboard.mp4",
+    "render:closing": "remotion render src/index.ts Closing out/closing.mp4"
+  },
+  "dependencies": {
+    "@remotion/cli": "4.0.551",
+    "@remotion/google-fonts": "4.0.551",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
+    "remotion": "4.0.551"
+  },
+  "devDependencies": {
+    "@types/react": "^19.3.4",
+    "typescript": "^7.1.2"
+  }
+}

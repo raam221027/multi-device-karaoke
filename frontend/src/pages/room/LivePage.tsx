@@ -1,5 +1,5 @@
 import { useMutation } from '@tanstack/react-query'
-import { useState, type ReactNode } from 'react'
+import { useEffect, useState, type ReactNode } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import * as icons from '../../assets/icons'
 import { useRoom, useRoomMutation } from '../../lib/roomContext'
@@ -48,10 +48,31 @@ function SetupChecklist() {
   }
   const invited = phones(state.participants).length > 1
 
+  // The first song counts for good: when the queue runs empty later, the checklist must not come back.
+  const songKey = `karaoke.firstSong.${state.room.id}`
+  const songNow = !!queue.current || queue.upcoming.length > 0
+  const [hadSong, setHadSong] = useState(() => {
+    try {
+      return localStorage.getItem(songKey) !== null
+    } catch {
+      return false
+    }
+  })
+  // Adjusting state while rendering is React's way to follow a prop without an extra effect pass.
+  if (songNow && !hadSong) setHadSong(true)
+  useEffect(() => {
+    if (!hadSong) return
+    try {
+      localStorage.setItem(songKey, '1')
+    } catch {
+      // Not remembered after a reload, which is fine.
+    }
+  }, [hadSong, songKey])
+
   const steps = [
     { label: 'Connect a screen', hint: queue.current || queue.upcoming.length > 0 ? 'Your song is waiting to play' : 'Play the videos on a TV or laptop', to: '', done: state.display_connected },
     { label: 'Invite your friends', hint: 'Optional. Share the QR or code', to: `${base}/invite`, done: invited || skipped, note: invited ? null : 'Skipped' },
-    { label: 'Add the first song', hint: 'Pick a song to start', to: `${base}/search`, done: !!queue.current || queue.upcoming.length > 0 },
+    { label: 'Add the first song', hint: 'Pick a song to start', to: `${base}/search`, done: songNow || hadSong },
   ]
   // Friends are optional: a screen and a first song are all it takes to start.
   if (steps[0].done && steps[2].done) return null

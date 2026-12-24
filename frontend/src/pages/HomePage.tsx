@@ -14,7 +14,6 @@ import { Link, useLocation, useNavigate } from "react-router-dom";
 import landingPhoto from "../assets/landing-photo.jpg";
 import * as icons from "../assets/icons";
 import InstallApp from "../components/InstallApp";
-import PairScreenCard from "../components/PairScreenCard";
 import {
   Button,
   ButtonLink,
@@ -25,6 +24,7 @@ import {
 } from "../components/ui";
 import { api, getToken } from "../lib/api";
 import { createRoom, errorMessage, getMe, normalizeCode } from "../lib/rooms";
+import { deviceType } from "../lib/display";
 import { detectPlatform } from "../lib/install";
 import { CONTACT_EMAIL, useShare } from "../lib/share";
 
@@ -94,6 +94,8 @@ const DEMO_TALL_POSTER = XMAS ? "/demo-christmas-poster.jpg" : "/demo-poster.jpg
 const YEAR = new Date().getFullYear();
 /** A computer is usually the screen that plays the videos; the phone is the remote. */
 const DESKTOP = detectPlatform() === "desktop";
+// Nobody scans a QR code with a computer or a TV: those only show one. Phones and tablets can scan.
+const CAN_SCAN = !DESKTOP && deviceType() !== "TV";
 
 /** Clicking the email copies it and opens a Gmail draft to it in a new tab. */
 function ContactFooter() {
@@ -460,7 +462,6 @@ export default function HomePage() {
             <ButtonLink to="/display" state={{ asScreen: true }}>
               Use this PC as the screen
             </ButtonLink>
-            <PairScreenCard />
           </>
         )}
 
@@ -496,7 +497,7 @@ export default function HomePage() {
           </Button>
         )}
 
-        <div className="grid grid-cols-2 gap-2.5">
+        <div className={`grid gap-2.5 ${CAN_SCAN ? "grid-cols-2" : "grid-cols-1"}`}>
           <Button
             variant="secondary"
             onClick={() => setMode("join")}
@@ -504,9 +505,11 @@ export default function HomePage() {
           >
             Enter code
           </Button>
-          <ButtonLink to="/scan" variant="secondary" icon={icons.scanQr}>
-            Scan QR
-          </ButtonLink>
+          {CAN_SCAN && (
+            <ButtonLink to="/scan" variant="secondary" icon={icons.scanQr}>
+              Scan QR
+            </ButtonLink>
+          )}
         </div>
 
         {mode === "join" && (

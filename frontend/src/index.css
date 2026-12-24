@@ -130,3 +130,52 @@ body {
     cursor: not-allowed;
   }
 }
+
+/* iOS-style bottom sheet (components/Sheet.tsx). */
+.sheet {
+  margin: auto auto 0;
+  width: 100%;
+  max-width: 32rem;
+  max-height: 92dvh;
+  overflow-y: auto;
+  border-radius: 28px 28px 0 0;
+  transition: transform 260ms cubic-bezier(0.32, 0.72, 0, 1);
+  animation: sheet-up 480ms cubic-bezier(0.32, 0.72, 0, 1) both;
+}
+.sheet::backdrop {
+  background: rgb(0 0 0 / 0.5);
+  backdrop-filter: blur(3px);
+  animation: sheet-fade-in 480ms ease both;
+}
+.sheet[data-closing] {
+  animation: sheet-down 320ms cubic-bezier(0.32, 0.72, 0, 1) both;
+}
+.sheet[data-closing]::backdrop {
+  animation: sheet-fade-out 320ms ease both;
+}
+@keyframes sheet-up {
+  from {
+    transform: translateY(100%);
+  }
+}
+@keyframes sheet-down {
+  to {
+    transform: translateY(100%);
+  }
+}
+@keyframes sheet-fade-in {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes sheet-fade-out {
+  to {
+    opacity: 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .sheet,
+  .sheet::backdrop {
+    animation-duration: 1ms;
+  }
+}

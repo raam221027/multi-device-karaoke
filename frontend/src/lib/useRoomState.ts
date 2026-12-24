@@ -33,7 +33,9 @@ export function useRoomState(roomId: string | undefined) {
     queryKey,
     queryFn: () => getRoomState(roomId!),
     enabled: hasToken && roomId !== undefined,
-    refetchInterval: live ? LIVE_POLL_MS : POLL_MS,
+    // Until a screen is connected, keep checking often even when live: that's the
+    // moment the host is watching the setup checklist, and a missed signal would show.
+    refetchInterval: (q) => (live && q.state.data?.display_connected !== false ? LIVE_POLL_MS : POLL_MS),
     retry: (count, error) => !(error instanceof ApiError && error.status < 500) && count < 3,
   })
 

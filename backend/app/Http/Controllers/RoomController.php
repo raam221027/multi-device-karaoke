@@ -41,6 +41,8 @@ class RoomController extends Controller
                 'code' => RoomCode::generate(),
                 // Names cap at 30 and the column at 40, so trim to fit the suffix.
                 'name' => mb_substr($name, 0, 27)."'s Videokehan",
+                // The host's own color choice becomes the room's theme.
+                ...($request->filled('theme') ? ['theme' => $request->string('theme')->value()] : []),
             ]);
 
             $host = $room->participants()->create([

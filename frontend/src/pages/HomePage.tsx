@@ -380,7 +380,7 @@ export default function HomePage() {
 
   const create = useMutation({
     mutationFn: () => createRoom(name.trim()),
-    onSuccess: (session) => navigate(`/host/${session.room.id}/invite`),
+    onSuccess: (session) => navigate(`/host/${session.room.id}`),
   });
 
   function onCreate(e: FormEvent) {

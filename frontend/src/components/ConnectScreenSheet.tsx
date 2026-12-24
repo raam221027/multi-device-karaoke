@@ -1,0 +1,54 @@
+import { QRCodeSVG } from 'qrcode.react'
+import { useEffect } from 'react'
+import { useRoom } from '../lib/roomContext'
+import { displayUrl, publicHost } from '../lib/share'
+import Sheet from './Sheet'
+import { Button } from './ui'
+
+/** The quick way to connect a screen: where to go, the code to type, or a QR to scan. */
+export default function ConnectScreenSheet({ open, onClose }: { open: boolean; onClose: () => void }) {
+  const { state } = useRoom()
+  const code = state.room.code ?? ''
+
+  // Once the screen connects there is nothing left to do here.
+  useEffect(() => {
+    if (open && state.display_connected) onClose()
+  }, [open, state.display_connected, onClose])
+
+  return (
+    <Sheet open={open} onClose={onClose} label="Connect a screen">
+      <div className="flex flex-col gap-1 text-center">
+        <h2 className="text-[24px] font-extrabold">Connect a screen</h2>
+        <p className="text-[15px] text-muted">Videos play on a TV or laptop.</p>
+      </div>
+
+      <div className="flex flex-col gap-1.5 rounded-2xl bg-surface-2 p-4 text-center">
+        <p className="text-[14px] text-muted">1. On the TV or laptop, go to</p>
+        <p className="text-[22px] font-bold break-all text-accent">{publicHost()}/display</p>
+      </div>
+
+      <div className="flex flex-col items-center gap-3 rounded-2xl bg-surface-2 p-4">
+        <p className="text-[14px] text-muted">2. Type this code</p>
+        <div className="flex gap-2" aria-label={`Room code ${code.split('').join(' ')}`}>
+          {code.split('').map((c, i) => (
+            <span
+              key={i}
+              className="flex h-14 w-11 items-center justify-center rounded-xl bg-bg text-[28px] font-extrabold tabular-nums"
+            >
+              {c}
+            </span>
+          ))}
+        </div>
+      </div>
+
+      <div className="flex items-center justify-center gap-3">
+        <div className="shrink-0 rounded-lg bg-white p-1.5">
+          <QRCodeSVG value={displayUrl(code)} size={80} marginSize={0} title="Scan to use this device as the screen" />
+        </div>
+        <p className="text-[14px] leading-[1.35] text-muted">Using a phone or tablet?<br />Scan this instead.</p>
+      </div>
+
+      <Button onClick={onClose}>Done</Button>
+    </Sheet>
+  )
+}

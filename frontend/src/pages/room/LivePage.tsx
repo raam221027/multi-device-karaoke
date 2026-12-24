@@ -1,7 +1,9 @@
 import { useMutation } from '@tanstack/react-query'
+import { useState, type ReactNode } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import * as icons from '../../assets/icons'
 import { useRoom, useRoomMutation } from '../../lib/roomContext'
+import ConnectScreenSheet from '../../components/ConnectScreenSheet'
 import { NowSinging, QueueRow } from '../../components/songs'
 import { useUndo } from '../../components/UndoToast'
 import { Avatar, Button, ButtonLink, ErrorText, Icon, PageHeading, Screen, SectionHeading } from '../../components/ui'
@@ -9,13 +11,26 @@ import { setToken } from '../../lib/api'
 import { phones, plural, singerStatus, songName, useElapsed } from '../../lib/format'
 import { errorMessage, leaveRoom, setPaused, skipSong } from '../../lib/rooms'
 
+function Row({ to, onClick, className, children }: { to?: string; onClick?: () => void; className: string; children: ReactNode }) {
+  return to ? (
+    <Link to={to} className={className}>
+      {children}
+    </Link>
+  ) : (
+    <button type="button" onClick={onClick} className={className}>
+      {children}
+    </button>
+  )
+}
+
 /** The host's first-night checklist. Disappears once the room is set up. */
 function SetupChecklist() {
   const { state, base } = useRoom()
   const { queue } = state
+  const [sheet, setSheet] = useState(false)
 
   const steps = [
-    { label: 'Connect a screen', hint: 'A TV, laptop or spare phone plays the videos', to: `${base}/invite/tv`, done: state.display_connected },
+    { label: 'Connect a screen', hint: 'A TV, laptop or spare phone plays the videos', to: '', done: state.display_connected },
     { label: 'Invite your friends', hint: 'Share the QR code or the room code', to: `${base}/invite`, done: phones(state.participants).length > 1 },
     { label: 'Add the first song', hint: 'You can sing too', to: `${base}/search`, done: !!queue.current || queue.upcoming.length > 0 },
   ]
@@ -28,9 +43,11 @@ function SetupChecklist() {
       <ol className="flex flex-col gap-2">
         {steps.map((step, i) => (
           <li key={step.label}>
-            <Link
-              to={step.to}
-              className={`flex items-center gap-3 rounded-2xl border bg-surface p-3.5 ${
+            <Row
+              // The screen step opens a sheet; the others go to their page.
+              to={step.to || undefined}
+              onClick={step.to ? undefined : () => setSheet(true)}
+              className={`flex w-full items-center gap-3 rounded-2xl border bg-surface p-3.5 text-left ${
                 i === active ? 'border-accent' : 'border-line'
               } ${step.done ? 'opacity-60' : ''}`}
             >
@@ -46,10 +63,11 @@ function SetupChecklist() {
                 {!step.done && <span className="text-[13px] text-muted">{step.hint}</span>}
               </span>
               {!step.done && <Icon src={icons.chevronRight} size={18} />}
-            </Link>
+            </Row>
           </li>
         ))}
       </ol>
+      <ConnectScreenSheet open={sheet} onClose={() => setSheet(false)} />
     </section>
   )
 }

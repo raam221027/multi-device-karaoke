@@ -67,6 +67,9 @@ export function setTheme(id: ThemeId) {
   refresh()
 }
 
+/** The theme this device is showing right now. */
+export const currentTheme = () => effective()
+
 export function useTheme(): ThemeId {
   return useSyncExternalStore(
     (cb) => {

@@ -1,4 +1,5 @@
 import { ApiError, api, setToken } from './api'
+import { currentTheme } from './theme'
 import type {
   CodeLookup,
   Me,
@@ -22,7 +23,7 @@ function start(session: Session): Session {
 }
 
 export async function createRoom(displayName: string): Promise<Session> {
-  return start(await post<Session>('/rooms', { display_name: displayName }))
+  return start(await post<Session>('/rooms', { display_name: displayName, theme: currentTheme() }))
 }
 
 export async function joinRoom(code: string, displayName: string): Promise<Session> {

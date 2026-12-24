@@ -38,7 +38,18 @@ Only API keys are used, with no OAuth and no user data from YouTube. Videos play
 - **Data retention:** search results and video details are cached at most 7 days. Rooms closed or idle for 30 days are deleted with their guests and songs (`php artisan rooms:prune`, which also runs automatically), so API data is never kept over 30 days.
 - **Privacy policy** explains the use of YouTube API Services and links to the Google Privacy Policy; the **terms** bind users to the YouTube Terms of Service.
 
-## Quota needed
+## Approved limits (2026-12-24)
+
+Google approved the extension. The project's quota table now reads:
+
+| Limit | Per day | Per minute |
+|---|---|---|
+| Search Queries | **1,100** (was 100) | 100 |
+| Queries (everything else, such as `videos.list`) | 10,000 | 1,800,000 |
+
+Searches are metered in their own bucket, 1 each, no longer 100 units from the general quota. The app mirrors that: `YOUTUBE_DAILY_SEARCH_QUOTA` (default 1100) caps searches and `YOUTUBE_DAILY_QUOTA` (default 10000) caps the rest, each with a 95% safety line. Searches are also counted as 1 general unit, to stay on the cautious side.
+
+## Quota needed (written before the approval, kept for reference)
 
 Run `php artisan youtube:usage` on the server (Railway shell) at the end of a busy day for the real numbers: units used, YouTube searches, searches served from cache, and the cache hit rate.
 

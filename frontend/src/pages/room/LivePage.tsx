@@ -55,7 +55,9 @@ function SetupChecklist() {
   ]
   // Friends are optional: a screen and a first song are all it takes to start.
   if (steps[0].done && steps[2].done) return null
-  const active = steps.findIndex((s) => !s.done)
+  // Singing solo: the next thing is the first song (a screen can be connected right after, the app offers it).
+  const order = skipped ? [2, 0, 1] : [0, 1, 2]
+  const active = order.find((i) => !steps[i].done) ?? -1
 
   return (
     <section className="flex flex-col gap-2">
@@ -97,9 +99,14 @@ function SetupChecklist() {
         ))}
       </ol>
       {!steps[1].done && (
-        <button type="button" onClick={skipInvite} className="w-fit py-1 text-[14px] text-muted underline">
+        <button type="button" onClick={skipInvite} className="w-fit rounded-full border border-line px-4 py-2 text-[14px] text-muted hover:border-accent">
           Singing solo? Skip inviting
         </button>
+      )}
+      {skipped && !steps[2].done && (
+        <ButtonLink to={`${base}/search`} icon={icons.searchOnAccent}>
+          Add your first song
+        </ButtonLink>
       )}
       <ConnectScreenSheet open={sheet} onClose={() => setSheet(false)} />
     </section>

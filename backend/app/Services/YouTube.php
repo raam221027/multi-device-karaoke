@@ -25,10 +25,14 @@ class YouTube
     /** API data may be kept up to 30 days; a week keeps it fresh and well under that. */
     private const CACHE_DAYS = 7;
 
-    /** Quota units per call (https://developers.google.com/youtube/v3/determine_quota_cost). */
-    private const COST = ['/search' => 100, '/videos' => 1];
+    /**
+     * Units per call against the general daily quota. Google now meters searches in their own bucket
+     * ("Search Queries per day", 1 each), apart from the general "Queries per day" quota that video
+     * details use. We still count a search as 1 general unit too, which is the cautious side.
+     */
+    private const COST = ['/search' => 1, '/videos' => 1];
 
-    /** New searches stop at this share of the daily quota, leaving room for adding songs. */
+    /** New searches stop at this share of each daily limit, leaving room for adding songs. */
     private const SEARCH_BUDGET = 0.95;
 
     public const RESTING_MESSAGE = 'Song search is resting until tomorrow. Clear the search box to pick from Popular karaoke.';
@@ -103,9 +107,12 @@ class YouTube
             return false;
         }
 
-        $budget = (int) config('services.youtube.daily_quota', 10000) * self::SEARCH_BUDGET;
+        $usage = $this->usage();
+        $unitBudget = (int) config('services.youtube.daily_quota', 10000) * self::SEARCH_BUDGET;
+        $searchBudget = (int) config('services.youtube.daily_search_quota', 1100) * self::SEARCH_BUDGET;
 
-        return $this->usage()['units'] + self::COST['/search'] + self::COST['/videos'] <= $budget;
+        return $usage['units'] + self::COST['/search'] + self::COST['/videos'] <= $unitBudget
+            && $usage['searches'] + 1 <= $searchBudget;
     }
 
     /**

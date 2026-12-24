@@ -26,6 +26,12 @@ export function visibleThemes(current?: string) {
 }
 
 const KEY = 'videokehan-theme'
+const KEY_AT = 'videokehan-theme-at'
+
+/** When this Christmas season began: November 1 of this year, or of last year if it is already January. */
+function seasonStart(now: Date = new Date()): number {
+  return new Date(now.getMonth() === 0 ? now.getFullYear() - 1 : now.getFullYear(), 10, 1).getTime()
+}
 const DEFAULT: ThemeId = 'midnight'
 const listeners = new Set<() => void>()
 
@@ -36,11 +42,17 @@ function isTheme(v: unknown): v is ThemeId {
 function read(): ThemeId {
   try {
     const saved = localStorage.getItem(KEY)
-    if (isTheme(saved)) return saved
+    if (isTheme(saved)) {
+      // In the Christmas season Paskong Pinoy is the default for everyone: a theme picked earlier
+      // (before the season began) is set aside. A theme picked during the season stays.
+      const pickedAt = Number(localStorage.getItem(KEY_AT))
+      const pickedThisSeason = pickedAt >= seasonStart()
+      if (!isChristmasSeason() || pickedThisSeason) return saved
+    }
   } catch {
     // Storage blocked: fall through to the default.
   }
-  // Nobody has chosen yet: Christmas colors in the season, otherwise follow the phone's light/dark setting.
+  // Nobody has chosen this season: Christmas colors in the season, otherwise follow the phone's light/dark setting.
   if (isChristmasSeason()) return 'pasko'
   return window.matchMedia?.('(prefers-color-scheme: light)').matches ? 'daylight' : DEFAULT
 }
@@ -74,6 +86,7 @@ export function setTheme(id: ThemeId) {
   current = id
   try {
     localStorage.setItem(KEY, id)
+    localStorage.setItem(KEY_AT, String(Date.now()))
   } catch {
     // Not saved, still applies for this visit.
   }

@@ -37,8 +37,10 @@ return [
 
     'youtube' => [
         'key' => env('YOUTUBE_API_KEY'),
-        // Units per day Google grants this project; search pauses just short of it.
+        // Google's general "Queries per day" for this project (video details and the rest); search pauses just short of it.
         'daily_quota' => (int) env('YOUTUBE_DAILY_QUOTA', 10000),
+        // Google's separate "Search Queries per day": one per search. Approved at 1,100 on 2026-12-24.
+        'daily_search_quota' => (int) env('YOUTUBE_DAILY_SEARCH_QUOTA', 1100),
         // Searches behind the "Popular karaoke" suggestions, refreshed weekly.
         'popular_searches' => [
             'OPM karaoke hits',

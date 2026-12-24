@@ -30,20 +30,38 @@ it('counts the units it spends and the searches the cache saved', function () {
     ($this->search)('Alapaap')->assertOk();
     ($this->search)('alapaap')->assertOk();
 
-    expect(app(YouTube::class)->usage())->toMatchArray(['units' => 101, 'searches' => 1, 'hits' => 1, 'resting' => false]);
+    expect(app(YouTube::class)->usage())->toMatchArray(['units' => 2, 'searches' => 1, 'hits' => 1, 'resting' => false]);
 });
 
-it('rests search before the daily quota runs out but keeps cached searches', function () {
+it('rests search before the general daily quota runs out but keeps cached searches', function () {
     fakeYouTube();
-    config(['services.youtube.daily_quota' => 300]);
+    config(['services.youtube.daily_quota' => 5]);
 
-    ($this->search)('song one')->assertOk(); // 101 units
-    ($this->search)('song two')->assertOk(); // 202 units, at the 95% line next time
+    ($this->search)('song one')->assertOk(); // 2 units
+    ($this->search)('song two')->assertOk(); // 4 units, past the 95% line next time
 
     ($this->search)('song three')->assertStatus(503)->assertJsonPath('message', YouTube::RESTING_MESSAGE);
     ($this->search)('song one')->assertOk();
 
     Http::assertSentCount(4);
+});
+
+it('rests search at the daily search limit even with plenty of general quota left', function () {
+    fakeYouTube();
+    config(['services.youtube.daily_search_quota' => 3]);
+
+    ($this->search)('song one')->assertOk();
+    ($this->search)('song two')->assertOk(); // two searches done, a third would pass 95% of 3
+
+    ($this->search)('song three')->assertStatus(503)->assertJsonPath('message', YouTube::RESTING_MESSAGE);
+    ($this->search)('song two')->assertOk(); // cached searches still work
+
+    Http::assertSentCount(4);
+});
+
+it('allows about a thousand searches a day with the approved limits', function () {
+    expect(config('services.youtube.daily_search_quota'))->toBe(1100)
+        ->and(config('services.youtube.daily_quota'))->toBe(10000);
 });
 
 it('rests search for the day when YouTube says the quota is used up', function () {

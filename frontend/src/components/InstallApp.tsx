@@ -25,13 +25,13 @@ const INSTRUCTIONS: Record<InstallPlatform, { lead: string; steps: ReactNode[] }
     ],
   },
   android: {
-    lead: 'Add Videokehan to your Home Screen in two taps (use Chrome):',
+    lead: 'Put Videokehan on your phone like a real app. It’s free and takes two taps. Open this page in Chrome first.',
     steps: [
       <>
-        Tap the <Icon src={icons.moreVertical} size={22} /> <strong>menu</strong> button
+        Tap the <Icon src={icons.moreVertical} size={22} /> <strong>three dots</strong> at the top right of Chrome
       </>,
       <>
-        Choose <strong>Install app</strong> or <strong>Add to Home screen</strong>
+        Tap <strong>Install app</strong>. If you only see <strong>Add to Home screen</strong>, tap that instead.
       </>,
     ],
   },
@@ -59,19 +59,19 @@ export default function InstallApp() {
   if (installed || (platform === 'desktop' && !canPrompt)) return null
 
   return (
-    <section className="flex items-center gap-3 rounded-2xl border border-line bg-surface p-4">
+    <section className="flex flex-wrap items-center gap-x-3 gap-y-3 rounded-2xl border border-line bg-surface p-4">
       {/* The app icon, in the theme's colors, as it will look on the home screen. */}
       <span className="flex size-12 shrink-0 items-center justify-center rounded-xl bg-bg">
         <Logo size={36} />
       </span>
-      <span className="flex flex-1 flex-col gap-0.5">
-        <span className="text-[16px] font-bold">Add Videokehan to your home screen</span>
-        <span className="text-[14px] text-muted">Opens full-screen, like an app</span>
+      <span className="flex min-w-0 flex-1 basis-44 flex-col gap-0.5">
+        <span className="text-[16px] font-bold leading-tight">Add Videokehan to your home screen</span>
+        <span className="text-[14px] leading-snug text-muted">Opens full-screen, like an app</span>
       </span>
       <Button
         icon={icons.downloadOnAccent}
         onClick={() => (canPrompt ? prompt() : dialog.current?.showModal())}
-        className="!h-11 !w-auto"
+        className="!h-11 !w-full min-[420px]:!w-auto"
       >
         Install
       </Button>

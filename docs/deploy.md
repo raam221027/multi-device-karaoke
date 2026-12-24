@@ -111,4 +111,5 @@ never breaks:
 To undo it, delete `PROXY_SECRET` on Railway (the check turns off at once on redeploy); Vercel can keep it.
 
 The real-time server is a separate service and is not covered by this. Limit who may connect to it by setting
-`REVERB_ALLOWED_ORIGINS=https://videokehan.com` on the Reverb service (it accepts any site by default).
+`REVERB_ALLOWED_ORIGINS=videokehan.com,www.videokehan.com` on the Reverb service (it accepts any site by default).
+Use bare host names, not `https://…`: Reverb compares only the host part of the browser's origin.

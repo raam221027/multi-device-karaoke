@@ -38,7 +38,7 @@ export default function BecomeScreenPage() {
 
   return (
     <Screen>
-      <PageHeading back={{ to: `${base}/invite/tv`, label: 'Back to display setup' }} title={`Use this ${device} as the display`} />
+      <PageHeading back={{ to: `${base}/invite/tv`, label: 'Back to display setup', state: { switching: true } }} title={`Use this ${device} as the display`} />
       <Lead>
         This {device} will play the videos. Someone else becomes host first.
       </Lead>

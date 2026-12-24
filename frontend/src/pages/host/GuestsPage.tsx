@@ -115,7 +115,7 @@ export default function GuestsPage() {
               <p className="truncate text-[15px]">{displayLabel(display)}</p>
               <p className="text-[12px]">
                 <span className="text-muted">Plays the videos · </span>
-                <Link to={`${base}/invite/tv`} className="font-semibold text-accent">
+                <Link to={`${base}/invite/tv`} state={{ switching: true }} className="font-semibold text-accent">
                   Switch screen
                 </Link>
               </p>

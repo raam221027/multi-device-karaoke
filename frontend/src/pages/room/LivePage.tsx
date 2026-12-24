@@ -62,7 +62,15 @@ function SetupChecklist() {
                 <span className="text-[15px] font-bold">{step.label}</span>
                 {!step.done && <span className="text-[13px] text-muted">{step.hint}</span>}
               </span>
-              {!step.done && <Icon src={icons.chevronRight} size={18} />}
+              {!step.done &&
+                (i === active ? (
+                  // Points at the step to do next, and nudges until all three are done.
+                  <span aria-hidden className="nudge-x text-[30px] leading-none font-extrabold text-accent">
+                    →
+                  </span>
+                ) : (
+                  <Icon src={icons.chevronRight} size={18} />
+                ))}
             </Row>
           </li>
         ))}

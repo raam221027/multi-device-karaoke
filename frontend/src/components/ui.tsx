@@ -62,6 +62,19 @@ export function Logo({ size }: { size: number }) {
   return <Icon src={logoSrc(useTheme())} size={size} />
 }
 
+/** A short success banner that eases in at the top of a page ("Jane joined", "Screen connected"). */
+export function Banner({ children, action }: { children: ReactNode; action?: ReactNode }) {
+  return (
+    <div
+      role="status"
+      className="page-in flex items-center justify-between gap-3 rounded-2xl border border-accent bg-accent-soft p-4 text-[15px] font-bold text-accent"
+    >
+      <span>{children}</span>
+      {action}
+    </div>
+  )
+}
+
 export function Eyebrow({ children }: { children: ReactNode }) {
   return <p className="text-[13px] font-bold text-accent uppercase">{children}</p>
 }
@@ -73,14 +86,14 @@ export function PageHeading({
   action,
 }: {
   eyebrow?: ReactNode
-  back?: { to: string; label: string }
+  back?: { to: string; label: string; state?: unknown }
   title: ReactNode
   action?: ReactNode
 }) {
   return (
     <header className="flex flex-col gap-[9px]">
       {back ? (
-        <Link to={back.to} className="w-fit text-[13px] font-bold text-accent uppercase">
+        <Link to={back.to} state={back.state} className="w-fit text-[13px] font-bold text-accent uppercase">
           ← {back.label}
         </Link>
       ) : (

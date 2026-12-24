@@ -173,7 +173,7 @@ export default function SettingsPage() {
             />
           </div>
         )}
-        <ButtonLink to={`${base}/invite/tv`} variant="secondary" icon={icons.monitorSettings}>
+        <ButtonLink to={`${base}/invite/tv`} state={{ switching: true }} variant="secondary" icon={icons.monitorSettings}>
           {state.display_connected ? 'Switch screen' : 'Connect a screen'}
         </ButtonLink>
       </section>

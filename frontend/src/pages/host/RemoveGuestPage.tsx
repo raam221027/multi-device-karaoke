@@ -84,7 +84,7 @@ export default function RemoveGuestPage() {
             {isDisplay ? 'Keep it connected' : `Keep ${guest.display_name} in the room`}
           </Button>
           {isDisplay ? (
-            <TextLink to={`${base}/invite/tv`} className="text-center">
+            <TextLink to={`${base}/invite/tv`} state={{ switching: true }} className="text-center">
               Switch to another display instead
             </TextLink>
           ) : (

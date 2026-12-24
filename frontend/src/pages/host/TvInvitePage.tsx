@@ -1,8 +1,9 @@
 import { QRCodeSVG } from 'qrcode.react'
-import { Link } from 'react-router-dom'
+import { useEffect, useState } from 'react'
+import { Link, Navigate, useLocation, useNavigate } from 'react-router-dom'
 import * as icons from '../../assets/icons'
 import { useRoom, useRoomMutation } from '../../lib/roomContext'
-import { Avatar, Button, ButtonLink, ErrorText, Icon, PageHeading, Screen, StatusPill } from '../../components/ui'
+import { Avatar, Banner, Button, ButtonLink, ErrorText, Icon, PageHeading, Screen, StatusPill } from '../../components/ui'
 import { errorMessage, makeDisplay } from '../../lib/rooms'
 import { displayLabel } from '../../lib/format'
 import { displayUrl, publicHost } from '../../lib/share'
@@ -22,8 +23,22 @@ export default function TvInvitePage() {
   const guests = state.participants.filter((p) => p.role === 'guest')
   const pick = useRoomMutation((participantId: number) => makeDisplay(room.id, participantId))
 
+  // Setting up for the first time: once a screen is connected there is nothing left to do here.
+  // Switching screens on purpose (from Settings or Guests) stays on this page.
+  const navigate = useNavigate()
+  const switching = Boolean((useLocation().state as { switching?: boolean } | null)?.switching)
+  const [wasConnected] = useState(state.display_connected)
+  const justConnected = state.display_connected && !wasConnected
+  useEffect(() => {
+    if (!justConnected) return
+    const id = window.setTimeout(() => navigate(base, { replace: true }), 1800)
+    return () => window.clearTimeout(id)
+  }, [justConnected, base, navigate])
+  if (wasConnected && !switching) return <Navigate to={base} replace />
+
   return (
     <Screen>
+      {justConnected && <Banner>✓ Screen connected. Back to your room…</Banner>}
       <PageHeading title="Show on a screen" />
 
       <section className="flex flex-col gap-3 rounded-2xl bg-surface p-4">

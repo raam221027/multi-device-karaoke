@@ -1,9 +1,10 @@
 import { QRCodeSVG } from 'qrcode.react'
-import { Link } from 'react-router-dom'
+import { useEffect, useState } from 'react'
+import { Link, useNavigate } from 'react-router-dom'
 import * as icons from '../../assets/icons'
 import Padlock from '../../components/Padlock'
 import { useRoom } from '../../lib/roomContext'
-import { Button, ButtonLink, Icon, Lead, PageHeading, Screen, StatusPill } from '../../components/ui'
+import { Banner, Button, ButtonLink, Icon, Lead, PageHeading, Screen, StatusPill } from '../../components/ui'
 import { isLocalhost, joinUrl, publicHost, useShare } from '../../lib/share'
 
 /** "Room created · Invitation": the host's QR, code and share actions. */
@@ -13,8 +14,31 @@ export default function InvitePage() {
   const { status, share } = useShare()
   const url = joinUrl(room.code)
 
+  // The first friend to join while the host is here: say so, then take the host to Live to add a song.
+  const navigate = useNavigate()
+  const guests = state.participants.filter((p) => p.role === 'guest')
+  const [alreadyHere] = useState(guests.length)
+  const [stay, setStay] = useState(false)
+  const newcomer = guests.length > alreadyHere ? guests[guests.length - 1] : null
+  const newcomerId = newcomer?.id
+  useEffect(() => {
+    if (newcomerId === undefined || stay) return
+    const id = window.setTimeout(() => navigate(base), 3500)
+    return () => window.clearTimeout(id)
+  }, [newcomerId, stay, base, navigate])
+
   return (
     <Screen>
+      {newcomer && !stay && (
+        <Banner
+          action={
+            <button type="button" onClick={() => setStay(true)} className="shrink-0 text-[14px] text-ink underline">
+              Stay here
+            </button>
+          }>
+          ✓ {newcomer.display_name ?? 'A friend'} joined. Back to your room…
+        </Banner>
+      )}
       <PageHeading eyebrow="Room created" title="Invite people" />
       <Lead className="text-[15px]">One room. Everyone’s phone. Invite your people and make the first song happen.</Lead>
 
@@ -59,9 +83,11 @@ export default function InvitePage() {
         >
           {status === 'copied' ? 'Link copied' : status === 'failed' ? 'Couldn’t copy' : 'Share invite link'}
         </Button>
+        {!state.display_connected && (
         <ButtonLink to={`${base}/invite/tv`} variant="secondary" icon={icons.monitor}>
           Connect a screen
         </ButtonLink>
+        )}
       </div>
 
       <div className="flex items-center gap-2.5">

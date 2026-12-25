@@ -76,7 +76,14 @@ export const Scene9Closing: React.FC = () => {
           <div style={{display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 24, transform: `scale(${0.4 + burst * 0.6})`, opacity: burst}}>
             <Img src={staticFile('logos/mic-midnight.png')} width={260} height={260} />
             <div style={{fontSize: 92, fontWeight: 800, letterSpacing: -2}}>Videokehan</div>
-            <div style={{fontSize: 34, color: C.muted, fontWeight: 700}}>{festive ? 'Maligayang Pasko at Manigong Bagong Taon! · videokehan.com' : 'Free · No sign-up · videokehan.com'}</div>
+            {festive ? (
+              <div style={{fontSize: 34, color: C.muted, fontWeight: 700, textAlign: 'center', lineHeight: 1.4}}>
+                <div>Maligayang Pasko at Manigong Bagong Taon!</div>
+                <div>videokehan.com</div>
+              </div>
+            ) : (
+              <div style={{fontSize: 34, color: C.muted, fontWeight: 700}}>Free · No sign-up · videokehan.com</div>
+            )}
           </div>
         )}
       </div>

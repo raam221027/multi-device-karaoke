@@ -42,6 +42,9 @@ const BUFFERING = 3
 // How long a play request may go unanswered before we assume the browser blocked it.
 const BLOCKED_MS = 2500
 
+// How often a player that should be playing but is not gets another play request.
+const RESUME_MS = 4000
+
 /**
  * Karaoke videos have the lyrics burned in, so captions only cover them.
  * `cc_load_policy: 0` alone doesn't override the uploader's or viewer's
@@ -206,6 +209,20 @@ export default function YouTubePlayer({
   useEffect(() => {
     if (player.current) sync(player.current)
   }, [paused, idle])
+
+  // A TV browser may suspend the player (not just pause it) with no event we act on:
+  // while the song should be playing, keep nudging it until it plays again.
+  useEffect(() => {
+    const timer = window.setInterval(() => {
+      const p = player.current
+      const { paused, idle } = latest.current
+      const state = playerState.current
+      if (!p || paused || idle) return
+      if (state === PLAYING || state === BUFFERING || state === ENDED) return
+      p.playVideo()
+    }, RESUME_MS)
+    return () => clearInterval(timer)
+  }, [])
 
   return <div ref={host} className="size-full [&>iframe]:size-full" />
 }

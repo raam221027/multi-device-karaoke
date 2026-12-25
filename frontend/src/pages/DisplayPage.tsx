@@ -263,12 +263,53 @@ function FullscreenToggle({ fullscreen }: { fullscreen: Fullscreen }) {
   )
 }
 
-/** Keeps a phone's screen from sleeping mid-song. Silently does nothing where unsupported. */
+/**
+ * For browsers without the Wake Lock API (many TV browsers): a hidden, muted video that
+ * keeps playing counts as activity, so the TV's screensaver does not start mid-song.
+ * Silently does nothing where the browser cannot make a video from a canvas.
+ */
+function startKeepAwakeVideo(): () => void {
+  const canvas = document.createElement('canvas')
+  canvas.width = canvas.height = 16
+  const ctx = canvas.getContext('2d')
+  if (!ctx || typeof canvas.captureStream !== 'function') return () => {}
+
+  const video = document.createElement('video')
+  video.muted = true
+  video.loop = true
+  video.setAttribute('playsinline', '')
+  video.setAttribute('aria-hidden', 'true')
+  video.style.cssText = 'position:fixed;left:0;top:0;width:2px;height:2px;opacity:0.01;pointer-events:none'
+  video.srcObject = canvas.captureStream(5)
+  document.body.append(video)
+
+  // A new frame every second keeps the stream from looking idle.
+  let tick = 0
+  const draw = () => {
+    ctx.fillStyle = tick++ % 2 ? '#000' : '#010101'
+    ctx.fillRect(0, 0, canvas.width, canvas.height)
+    if (video.paused) void video.play().catch(() => {})
+  }
+  draw()
+  const timer = window.setInterval(draw, 1000)
+
+  return () => {
+    window.clearInterval(timer)
+    video.pause()
+    video.srcObject = null
+    video.remove()
+  }
+}
+
+/** Keeps a screen from sleeping mid-song: the Wake Lock API, or a hidden video where it is missing. */
 function useWakeLock(active: boolean) {
   useEffect(() => {
-    if (!active || !('wakeLock' in navigator)) return
+    if (!active) return
+    if (!('wakeLock' in navigator)) return startKeepAwakeVideo()
+
     let lock: WakeLockSentinel | null = null
     let stopped = false
+    let stopVideo: (() => void) | null = null
 
     const acquire = () => {
       if (document.visibilityState !== 'visible') return
@@ -278,7 +319,10 @@ function useWakeLock(active: boolean) {
           if (stopped) void sentinel.release()
           else lock = sentinel
         })
-        .catch(() => {})
+        // The browser says it has the API but refuses: fall back to the video.
+        .catch(() => {
+          if (!stopped && !stopVideo) stopVideo = startKeepAwakeVideo()
+        })
     }
 
     // The browser drops the lock whenever the tab is hidden, so take it again on return.
@@ -288,6 +332,7 @@ function useWakeLock(active: boolean) {
       stopped = true
       document.removeEventListener('visibilitychange', acquire)
       void lock?.release().catch(() => {})
+      stopVideo?.()
     }
   }, [active])
 }

@@ -73,9 +73,7 @@ See [docs/deploy.md](docs/deploy.md): the frontend on Vercel (`frontend/vercel.j
 
 The code is licensed under the [GNU AGPL-3.0](LICENSE). You are free to use, study, change and self-host it. If you run a modified version as a public service, you must publish your changes under the same license.
 
-Not covered by that license: the Videokehan name and logos, and the narration and music in the demo video. They are not part of this repository's license. If you fork the project, please use your own name and branding.
-
-Videokehan™ and the Videokehan logo are trademarks of the project owner. You may say your project is based on Videokehan, but please do not use the name or logo in a way that suggests it is the official service.
+Not covered by that license: the Videokehan name and logos, and the demo videos and the narration voice in them. © 2026 Videokehan. All rights reserved. If you fork the project, please use your own name and branding.
 
 If you run your own copy, you need your own YouTube Data API key and must follow the [YouTube API Services Terms of Service](https://developers.google.com/youtube/terms/api-services-terms-of-service).
 

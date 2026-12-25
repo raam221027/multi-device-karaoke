@@ -22,7 +22,7 @@ The demo video in `demo/` needs narration audio that is not in this repository. 
 
 ## License
 
-By contributing you agree that your contribution is licensed under the [GNU AGPL-3.0](LICENSE), the same as the rest of the code. The Videokehan name, logos and demo audio are not covered by that license.
+By contributing you agree that your contribution is licensed under the [GNU AGPL-3.0](LICENSE), the same as the rest of the code. The Videokehan name and logos, and the demo videos and the narration voice in them, are not covered by that license.
 
 ## Reporting a security problem
 

@@ -125,9 +125,6 @@ function ContactFooter() {
       <Link to="/terms" className="inline-block py-2 text-accent">
         Terms
       </Link>
-      <span className="mt-1 block text-[11px] leading-[1.4] lg:text-[12px]">
-        Videokehan™ and its logo are trademarks. The code is open source; the name and logo are not.
-      </span>
     </p>
   );
 }

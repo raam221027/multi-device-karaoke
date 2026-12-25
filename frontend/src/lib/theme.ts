@@ -42,7 +42,9 @@ function isTheme(v: unknown): v is ThemeId {
 function read(): ThemeId {
   try {
     const saved = localStorage.getItem(KEY)
-    if (isTheme(saved)) {
+    // Out of season (after January 6) a saved Paskong Pinoy is set aside, so the Christmas countdown card goes away
+    // until November. Any other saved theme stays.
+    if (isTheme(saved) && !(saved === 'pasko' && !isChristmasSeason())) {
       // In the Christmas season Paskong Pinoy is the default for everyone: a theme picked earlier
       // (before the season began) is set aside. A theme picked during the season stays.
       const pickedAt = Number(localStorage.getItem(KEY_AT))

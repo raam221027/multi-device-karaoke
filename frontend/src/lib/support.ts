@@ -4,15 +4,18 @@
  * and push.
  */
 
-/** Leave a link empty and that way of paying is hidden. */
+/**
+ * The payment links come from environment variables (set them in Vercel, or in frontend/.env.local), not from the
+ * repository. Leave one empty and that way of paying is hidden.
+ */
 export const SUPPORT = {
   developer: 'Joemar',
   /** e.g. https://buymeacoffee.com/yourname */
-  coffeeUrl: 'https://buymeacoffee.com/videokehan',
+  coffeeUrl: import.meta.env.VITE_SUPPORT_COFFEE_URL ?? '',
   /** e.g. https://wise.com/pay/me/yourname */
-  wiseUrl: 'https://wise.com/pay/me/joemarq1',
-  /** Put your GCash/Maya QR image in frontend/public/support/ and set e.g. '/support/gcash-qr.png' */
-  gcashQr: '/support/gcash-qr.jpg',
+  wiseUrl: import.meta.env.VITE_SUPPORT_WISE_URL ?? '',
+  /** Web address of your GCash/Maya QR image, hosted outside the repository. */
+  gcashQr: import.meta.env.VITE_SUPPORT_GCASH_QR ?? '',
 }
 
 export type Badge = 'legend' | 'champion' | 'coffee'

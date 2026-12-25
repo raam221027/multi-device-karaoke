@@ -25,3 +25,6 @@ dist-ssr
 
 # Local env
 .env
+
+# Personal payment QR: kept on the author's machine only (see VITE_SUPPORT_GCASH_QR)
+public/support/

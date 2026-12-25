@@ -1,2 +1,10 @@
 node_modules/
 out/
+
+# Narration clips made with the cloned voice: kept on the author's machine only
+/voice/
+/voice-v2/
+/voice-v3/
+/public/voice/
+/public/voice-v2/
+/public/voice-v3/

@@ -1,10 +1,22 @@
-import { useEffect, useLayoutEffect, useRef } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState } from 'react'
+
+/** True with ?debug=1 on the address; remembered for the tab so it survives page changes. */
+function debugOn(): boolean {
+  try {
+    if (new URLSearchParams(window.location.search).has('debug')) sessionStorage.setItem('karaoke.debug', '1')
+    return sessionStorage.getItem('karaoke.debug') === '1'
+  } catch {
+    return false
+  }
+}
 
 // Minimal typings for the YouTube IFrame Player API.
 type YTPlayer = {
-  loadVideoById(id: string): void
+  loadVideoById(id: string, startSeconds?: number): void
   playVideo(): void
   pauseVideo(): void
+  getCurrentTime(): number
+  getDuration(): number
   destroy(): void
   /** Undocumented, but the only way to beat captions the uploader or viewer forces on. */
   unloadModule?(name: string): void
@@ -44,6 +56,14 @@ const BLOCKED_MS = 2500
 
 // How often a player that should be playing but is not gets another play request.
 const RESUME_MS = 4000
+
+// Errors that mean "this upload can't play here"; the server swaps to another upload for these.
+const UNPLAYABLE = [100, 101, 150]
+// Weak TV browsers sometimes report "ended" or a playback error mid-song. Before the song is
+// given up on, the same video gets a few tries from where it stopped.
+const MAX_RECOVERIES = 3
+// "Ended" this far from the real end is a glitch, not the end of the song.
+const END_SLACK_S = 5
 
 /**
  * Karaoke videos have the lyrics burned in, so captions only cover them.
@@ -121,6 +141,29 @@ export default function YouTubePlayer({
   const playerState = useRef<number | null>(null)
   const blockedTimer = useRef<number | undefined>(undefined)
 
+  // With ?debug=1 on the address, the last few player events show over the video, so a
+  // photo of a TV screen says what its browser's player reported. Off for everyone else.
+  const debug = useRef(debugOn())
+  const [debugLines, setDebugLines] = useState<string[]>([])
+  function note(message: string) {
+    if (!debug.current) return
+    setDebugLines((lines) => [...lines.slice(-7), `${Math.round(performance.now() / 1000)}s ${message}`])
+  }
+
+  const recoveries = useRef({ key: '', count: 0 })
+
+  /** Try the same video again from `at` seconds. False once it has been tried enough times. */
+  function recover(p: YTPlayer | null, at: number): boolean {
+    const key = `${loadedItem.current}:${loadedVideo.current}`
+    if (recoveries.current.key !== key) recoveries.current = { key, count: 0 }
+    if (!p || recoveries.current.count >= MAX_RECOVERIES) return false
+    recoveries.current.count++
+    note(`retry ${recoveries.current.count} from ${Math.round(at)}s`)
+    // Reloading from `at` also revives a player that is stuck in its error state.
+    p.loadVideoById(loadedVideo.current, at)
+    return true
+  }
+
   /** Play or pause to match the props, and watch whether a play actually starts. */
   function sync(p: YTPlayer) {
     clearTimeout(blockedTimer.current)
@@ -165,6 +208,7 @@ export default function YouTubePlayer({
           },
           onStateChange: (e) => {
             playerState.current = e.data
+            note(`state ${e.data} at ${Math.round(e.target.getCurrentTime?.() ?? 0)}/${Math.round(e.target.getDuration?.() ?? 0)}s`)
             if (e.data === PLAYING) {
               hideCaptions(e.target)
               clearTimeout(blockedTimer.current)
@@ -181,10 +225,19 @@ export default function YouTubePlayer({
               reportedStart.current = key
               latest.current.onStarted(id)
             }
-            if (e.data === ENDED) latest.current.onEnded(id, 'ended')
+            if (e.data === ENDED) {
+              const at = e.target.getCurrentTime?.() ?? 0
+              const total = e.target.getDuration?.() ?? 0
+              if (total > 0 && at < total - END_SLACK_S && recover(e.target, at)) return
+              latest.current.onEnded(id, 'ended')
+            }
           },
           // Embedding disabled, removed video, etc.: the server tries another upload or moves on.
-          onError: (e) => latest.current.onEnded(loadedItem.current, 'error', { code: e.data, videoId: loadedVideo.current }),
+          onError: (e) => {
+            note(`ERROR code ${e.data} at ${Math.round(player.current?.getCurrentTime?.() ?? 0)}s`)
+            if (!UNPLAYABLE.includes(e.data) && recover(player.current, player.current?.getCurrentTime?.() ?? 0)) return
+            latest.current.onEnded(loadedItem.current, 'error', { code: e.data, videoId: loadedVideo.current })
+          },
         },
       })
     })
@@ -224,5 +277,14 @@ export default function YouTubePlayer({
     return () => clearInterval(timer)
   }, [])
 
-  return <div ref={host} className="size-full [&>iframe]:size-full" />
+  return (
+    <div className="relative size-full">
+      <div ref={host} className="size-full [&>iframe]:size-full" />
+      {debug.current && (
+        <pre className="pointer-events-none absolute bottom-2 left-2 z-50 max-w-[96%] rounded bg-black/80 p-2 text-[14px] leading-tight text-lime-300">
+          {[navigator.userAgent.slice(0, 90), ...debugLines].join('\n')}
+        </pre>
+      )}
+    </div>
+  )
 }

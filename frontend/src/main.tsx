@@ -30,6 +30,10 @@ import SearchPage from './pages/room/SearchPage.tsx'
 
 const queryClient = new QueryClient()
 
+// The Support page is switched off for now: /support goes back to the home page. Set to true to bring it back
+// (the home page card and the room-ended button are commented out separately).
+const SHOW_SUPPORT = false
+
 // Screens every phone shares. The host sings like any guest, so Live, Queue
 // and Search are the same pages; host-only controls check the role inside.
 const songRoutes = (
@@ -65,7 +69,7 @@ createRoot(document.getElementById('root')!).render(
             <Route path="room" element={<Navigate to=".." replace />} />
           </Route>
           <Route path="/display" element={<DisplayPage />} />
-          <Route path="/support" element={<SupportPage />} />
+          {SHOW_SUPPORT && <Route path="/support" element={<SupportPage />} />}
           <Route path="/privacy" element={<PrivacyPage />} />
           <Route path="/terms" element={<TermsPage />} />
           <Route path="*" element={<Navigate to="/" replace />} />

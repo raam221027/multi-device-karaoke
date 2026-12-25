@@ -78,7 +78,13 @@ const Full: React.FC = () => (
   </Sequence>
   <Series>
     {SCENES.map(([Scene, frames], i) => (
-      <Series.Sequence key={i} durationInFrames={frames}>
+      <Series.Sequence
+        key={i}
+        durationInFrames={frames}
+        style={{
+          scale: 0.976
+        }}
+      >
         <Scene />
       </Series.Sequence>
     ))}

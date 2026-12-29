@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type PointerEvent } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import * as icons from '../assets/icons'
+import BackArrow from '../components/BackArrow'
 import { ButtonLink, Card, Icon } from '../components/ui'
 import { pairTokenFromQr } from '../lib/pairing'
 import { codeFromQr, displayCodeFromQr } from '../lib/rooms'
@@ -188,8 +189,8 @@ export default function ScanPage() {
   return (
     <main className="mx-auto flex min-h-screen max-w-md flex-col gap-[22px] px-5 py-6 lg:max-w-2xl">
       <header className="flex items-center gap-3">
-        <Link to="/" aria-label="Back" className="-ml-2 flex size-11 items-center justify-center rounded-full hover:bg-surface">
-          <span aria-hidden className="text-[22px] leading-none">←</span>
+        <Link to="/" aria-label="Back" className="-ml-2 flex size-12 items-center justify-center rounded-full text-accent hover:bg-surface">
+          <BackArrow />
         </Link>
         <div className="flex flex-col">
           <h1 className="text-[20px] font-bold">Scan the QR on the TV</h1>

@@ -4,6 +4,7 @@ import { logoSrc, useTheme } from '../lib/theme'
 import type { ButtonHTMLAttributes, InputHTMLAttributes, ReactNode } from 'react'
 import { Link, type LinkProps } from 'react-router-dom'
 import { avatarColor, initials } from '../lib/format'
+import BackArrow from './BackArrow'
 
 /** Centered single column, for pages outside a room (home, join, loading). */
 export function Page({ children }: { children: ReactNode }) {
@@ -89,8 +90,9 @@ export function PageHeading({
   return (
     <header className="flex flex-col gap-[9px]">
       {back ? (
-        <Link to={back.to} state={back.state} className="w-fit text-[13px] font-bold text-accent uppercase">
-          ← {back.label}
+        <Link to={back.to} state={back.state} className="-my-2 flex min-h-11 w-fit items-center gap-2 text-[15px] font-bold text-accent uppercase">
+          <BackArrow />
+          {back.label}
         </Link>
       ) : actionOnLabelLine ? (
         <div className="flex items-center justify-between gap-3">

@@ -3,6 +3,7 @@ import { QRCodeSVG } from 'qrcode.react'
 import { useCallback, useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react'
 import { Link, useLocation, useNavigate, useSearchParams } from 'react-router-dom'
 import * as icons from '../assets/icons'
+import BackArrow from '../components/BackArrow'
 import CodeKeypad from '../components/CodeKeypad'
 import Padlock from '../components/Padlock'
 import PairScreenCard from '../components/PairScreenCard'
@@ -353,8 +354,8 @@ function ConnectScreen({ notice: endNotice, onConnected }: { notice?: string; on
   return (
     <main className="mx-auto flex min-h-screen max-w-md flex-col justify-center gap-[22px] px-5 py-6 lg:max-w-2xl">
       <div className="flex items-center gap-2">
-        <Link to="/" aria-label="Back to the home page" className="-ml-2 flex size-11 items-center justify-center rounded-full hover:bg-surface">
-          <span aria-hidden className="text-[22px] leading-none">←</span>
+        <Link to="/" aria-label="Back to the home page" className="-ml-2 flex size-12 items-center justify-center rounded-full text-accent hover:bg-surface">
+          <BackArrow />
         </Link>
         <Logo size={34} />
         <span className="text-[25px] font-extrabold">Videokehan</span>
@@ -448,7 +449,8 @@ function ConnectScreen({ notice: endNotice, onConnected }: { notice?: string; on
                 autoCapitalize="characters"
                 autoComplete="off"
                 maxLength={8}
-                autoFocus
+                // Not on a phone or tablet: the keyboard would pop up over the QR code, which is the easier way in.
+                autoFocus={!window.matchMedia('(pointer: coarse)').matches}
                 className="text-center font-bold tracking-[0.3em] uppercase"
               />
               <ErrorText>{connect.isError && errorMessage(connect.error)}</ErrorText>
@@ -467,9 +469,9 @@ function ConnectScreen({ notice: endNotice, onConnected }: { notice?: string; on
       {/* Last, because the person who needs it has already looked through the options above: with a single phone,
           this page is the wrong one. */}
       {!isTv() && !hosting && !choosing && (
-        <p className="text-center text-[14px] leading-[1.45] text-muted">
+        <p className="py-2 text-center text-[14px] leading-[1.45] text-muted">
           Only have one {deviceNoun()}?{' '}
-          <Link to="/" state={{ create: true }} className="inline-block py-2 font-semibold text-accent underline underline-offset-2">
+          <Link to="/" state={{ create: true }} className="font-semibold text-accent underline underline-offset-2">
             Create a room
           </Link>{' '}
           and choose “2 in 1”.

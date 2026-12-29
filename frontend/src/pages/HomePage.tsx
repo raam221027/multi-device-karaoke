@@ -15,6 +15,7 @@ import landingPhoto from "../assets/landing-photo.jpg";
 import * as icons from "../assets/icons";
 import InstallApp from "../components/InstallApp";
 import SetupChoice from "../components/SetupChoice";
+import WhatsNew from "../components/WhatsNew";
 import Step, { type StepStatus } from "../components/Step";
 import type { Setup } from "../lib/setup";
 import {
@@ -124,6 +125,10 @@ function ContactFooter() {
           {status === "copied" ? "Email copied!" : CONTACT_EMAIL}
         </a>
       </span>
+      <Link to="/whats-new" className="inline-block px-2 py-3 text-accent underline underline-offset-2">
+        What’s new
+      </Link>
+      {" · "}
       <Link to="/privacy" className="inline-block px-2 py-3 text-accent underline underline-offset-2">
         Privacy
       </Link>
@@ -530,6 +535,8 @@ export default function HomePage() {
       </div>
 
       <ResumeSession />
+
+      <WhatsNew />
 
       <div className="flex flex-col gap-2.5">
         {DESKTOP && (

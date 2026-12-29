@@ -409,7 +409,7 @@ function ConnectScreen({ notice: endNotice, onConnected }: { notice?: string; on
         <>
           {prefilled && !notice && (
             <p className="rounded-xl bg-surface p-3 text-[14px] text-muted">
-              Connecting will replace any screen already in this room.
+              Connecting will replace the room’s current screen, even the host’s phone.
             </p>
           )}
           {/* No code in the link: offer the scan, where the host's phone connects this screen by itself. */}

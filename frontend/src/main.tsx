@@ -34,6 +34,7 @@ import {
   SupportPage,
   TermsPage,
   TvInvitePage,
+  WhatsNewPage,
 } from './lazyPages.ts'
 
 const queryClient = new QueryClient()
@@ -86,6 +87,7 @@ createRoot(document.getElementById('root')!).render(
           {import.meta.env.DEV && <Route path="/festive-preview" element={<FestivePreviewPage />} />}
           {SHOW_SUPPORT && <Route path="/support" element={<SupportPage />} />}
           <Route path="/privacy" element={<PrivacyPage />} />
+          <Route path="/whats-new" element={<WhatsNewPage />} />
           <Route path="/terms" element={<TermsPage />} />
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>

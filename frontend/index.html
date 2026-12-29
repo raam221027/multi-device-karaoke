@@ -32,29 +32,46 @@
     <title>Videokehan: Free Karaoke App for Your Family and Barkada</title>
   </head>
   <body>
-    <div id="root"></div>
-    <!-- A TV whose browser is too old to run the app would show a blank page. Plain ES5 on purpose: it must run there.
-         If nothing has appeared after 15 seconds, say what to do instead. It hides again if the app does start. -->
+    <!-- Shown the instant the page opens, so a slow connection never looks like a blank page. React replaces it. -->
+    <div id="root"><p id="boot" style="position:fixed;top:0;left:0;right:0;bottom:0;margin:0;padding-top:42vh;box-sizing:border-box;background:#101115;color:#a6a9b7;font:18px Arial,sans-serif;text-align:center">Loading Videokehan…</p></div>
+    <!-- A TV whose browser is too old to run the app would stay on that message forever. Plain ES5 on purpose: it must
+         run there. It speaks up when the app clearly can't start (the browser has no module support, or the script
+         threw before the app appeared), and softly after a long wait. It hides again if the app does start. -->
     <div id="old-browser" style="display:none;position:fixed;top:0;left:0;right:0;bottom:0;padding:6%;background:#101115;color:#f4f4f6;font-family:Arial,sans-serif;text-align:center;z-index:99">
-      <h1 style="font-size:36px;margin:8% 0 16px">This browser can’t run Videokehan</h1>
-      <p style="font-size:22px;line-height:1.5;color:#a6a9b7;margin:0 auto;max-width:760px">
+      <h1 id="old-title" style="font-size:36px;margin:8% 0 16px">This browser can’t run Videokehan</h1>
+      <p id="old-text" style="font-size:22px;line-height:1.5;color:#a6a9b7;margin:0 auto;max-width:760px">
         Use your phone instead: open <strong style="color:#d4f578">videokehan.com</strong> on it, create a room and choose
         “2 in 1”. Then cast or mirror your phone to the TV.
       </p>
     </div>
     <script>
       (function () {
+        var note = document.getElementById('old-browser')
+        function mounted() {
+          var root = document.getElementById('root')
+          return !root || !root.querySelector('#boot')
+        }
+        function show(slow) {
+          if (mounted()) return
+          if (slow) {
+            document.getElementById('old-title').firstChild.nodeValue = 'Still loading…'
+            document.getElementById('old-text').firstChild.nodeValue =
+              'This is taking a while. Check your internet. If it keeps happening, this browser may be too old: use your phone instead, open videokehan.com, create a room and choose “2 in 1”, then cast it to the TV. '
+          }
+          note.style.display = 'block'
+        }
+        // Browsers without module scripts (very old) can't start the app at all.
+        if (!('noModule' in document.createElement('script'))) show(false)
+        // A script that threw before the app appeared.
+        window.addEventListener('error', function () { setTimeout(function () { show(false) }, 1500) })
         var waited = 0
         var timer = setInterval(function () {
           waited += 1
-          var root = document.getElementById('root')
-          var note = document.getElementById('old-browser')
-          if (!root || !note) return clearInterval(timer)
-          if (root.firstChild) {
+          if (mounted()) {
             note.style.display = 'none'
             return clearInterval(timer)
           }
-          if (waited >= 15) note.style.display = 'block'
+          if (waited === 45) show(true)
         }, 1000)
       })()
     </script>

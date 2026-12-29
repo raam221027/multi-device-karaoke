@@ -34,11 +34,14 @@ export default function ScreenCard({ showMove = true }: { showMove?: boolean }) 
           </div>
         </div>
         <div className="flex gap-2">
-          <ButtonLink to={`${base}/invite/tv`} variant="secondary" className="h-11! flex-1 text-[14px]!">
-            Use a TV instead
-          </ButtonLink>
-          <Button variant="secondary" className="h-11! w-auto! px-5 text-[14px]!" disabled={off.isPending} onClick={() => off.mutate()}>
-            Turn off
+          {/* On the Move page itself the way to a TV is the list below: a button back to this page would do nothing. */}
+          {showMove && (
+            <ButtonLink to={`${base}/invite/tv`} variant="secondary" className="h-11! flex-1 text-[14px]!">
+              Use a TV instead
+            </ButtonLink>
+          )}
+          <Button variant="secondary" className={`h-11! text-[14px]! ${showMove ? 'w-auto! px-5' : 'flex-1'}`} disabled={off.isPending} onClick={() => off.mutate()}>
+            {showMove ? 'Turn off' : 'Turn off 2 in 1'}
           </Button>
         </div>
       </div>

@@ -40,6 +40,8 @@ export default function TvInvitePage() {
   const { room, me } = state
   const navigate = useNavigate()
   const screen = state.participants.find((p) => p.role === 'display')
+  // 2 in 1: this phone is the screen, so connecting another one is a move too.
+  const local = room.local_display
   const guests = state.participants.filter((p) => p.role === 'guest')
   const [codeSheet, setCodeSheet] = useState(false)
   const [phoneSheet, setPhoneSheet] = useState(false)
@@ -61,23 +63,29 @@ export default function TvInvitePage() {
   return (
     <Screen>
       {changed && <Banner>{startedWith === null ? '✓ Screen connected. Back to your room…' : '✓ Screen moved. Back to your room…'}</Banner>}
-      <PageHeading title={screen ? 'Move the screen' : 'Connect a screen'} />
-      {screen && <ScreenCard showMove={false} />}
+      <PageHeading title={screen || local ? 'Move the screen' : 'Connect a screen'} />
+      {(screen || local) && <ScreenCard showMove={false} />}
       <Lead>
-        {screen ? 'Pick where the videos should play next. The song keeps its place.' : 'Pick what will play the videos.'}
+        {screen || local ? 'Pick where the videos should play next. The song keeps its place.' : 'Pick what will play the videos.'}
         {room.is_locked && ' The room is locked. Unlock it before connecting a screen.'}
       </Lead>
+
+      {local && (
+        <p className="rounded-xl bg-surface-2 p-3 text-[14px] leading-[1.45]">
+          <strong>Heads up:</strong> choosing a TV, laptop or another phone replaces this phone as the screen. This phone stays your remote.
+        </p>
+      )}
 
       <div className="flex flex-col gap-3">
         <Choice icon={icons.monitor} title="A TV, laptop or tablet" detail={<>Open {publicHost()}/screen and type the code</>} onClick={() => setCodeSheet(true)} />
         <Choice icon={icons.smartphone} title="A phone in this room" detail="Pick one of the phones already here" onClick={() => setPhoneSheet(true)} />
         {/* The way out for a host with no TV: it is a move too, so it belongs with the other places the videos can go. */}
-        <Choice
+        {!local && <Choice
           icon={icons.smartphone}
           title="Just this phone (2 in 1)"
           detail={both.isPending ? 'Setting up…' : screen ? 'No TV needed. This phone becomes the screen too, and replaces the current one.' : 'No TV needed. This phone is the remote and the screen.'}
           onClick={() => !both.isPending && both.mutate(undefined, { onSuccess: () => navigate(base) })}
-        />
+        />}
         <ErrorText>{both.isError && errorMessage(both.error)}</ErrorText>
       </div>
 

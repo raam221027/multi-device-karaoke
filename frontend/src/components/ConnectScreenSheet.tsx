@@ -19,6 +19,8 @@ export default function ConnectScreenSheet({
 }) {
   const { state } = useRoom()
   const code = state.room.code ?? ''
+  // 2 in 1: this phone is the screen now, and a device that connects takes over from it.
+  const local = state.room.local_display
 
   // A new screen connecting (the first one, or one that takes over) means there is nothing left to do here.
   const screenId = state.participants.find((p) => p.role === 'display')?.id ?? null
@@ -35,7 +37,11 @@ export default function ConnectScreenSheet({
       <div className="flex flex-col gap-1 text-center">
         <h2 className="text-[24px] font-extrabold">Connect a screen</h2>
         <p className="text-[15px] text-muted">
-          {replacing ? `This replaces ${replacing}. The song keeps its place.` : 'Videos play on a TV or laptop.'}
+          {replacing
+            ? `This replaces ${replacing}. The song keeps its place.`
+            : local
+              ? 'This replaces your phone as the screen. The song keeps its place.'
+              : 'Videos play on a TV or laptop.'}
         </p>
       </div>
 

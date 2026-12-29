@@ -145,7 +145,7 @@ export default function ScanPage() {
       } else if (displayCode) {
         // The host's "use a phone as the screen" QR: connect this device as the display.
         stop()
-        navigate(`/display?code=${displayCode}`, { replace: true })
+        navigate(`/screen?code=${displayCode}`, { replace: true })
       } else {
         setWrongQr(true)
       }

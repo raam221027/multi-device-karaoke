@@ -65,7 +65,7 @@ export default function PairScreenCard({
           if (session) {
             if (stopped) return
             if (paired.current) paired.current(session)
-            else navigate('/display', { replace: true, state: { paired: true } })
+            else navigate('/screen', { replace: true, state: { paired: true } })
             return
           }
         } catch (e) {

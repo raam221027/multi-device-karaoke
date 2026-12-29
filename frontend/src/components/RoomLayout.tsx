@@ -70,7 +70,7 @@ function BecomeDisplay({ roomId }: { roomId: number }) {
 
   useEffect(() => {
     phoneBecomesDisplay(roomId)
-    navigate('/display', { replace: true })
+    navigate('/screen', { replace: true })
     setToken(null)
   }, [roomId, navigate])
 

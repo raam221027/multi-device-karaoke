@@ -49,7 +49,7 @@ export default function JoinPage() {
   const wasScreen = displayEnded()
   const screen = useMutation({
     mutationFn: () => connectDisplay(code),
-    onSuccess: () => navigate('/display', { replace: true }),
+    onSuccess: () => navigate('/screen', { replace: true }),
   })
 
   function onSubmit(e: FormEvent) {

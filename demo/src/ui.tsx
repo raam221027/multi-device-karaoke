@@ -77,7 +77,7 @@ export function Tv({scale = 1, children, style}: {scale?: number; children: Reac
  * Karaoke-style lyrics: every word starts white and fills with lime, left to right,
  * as the voice "sings" it. Longer words take longer, like real lyric timing.
  */
-export function Caption({text, start, frames}: {text: string; start: number; frames: number}) {
+export function Caption({text, start, frames, bottom}: {text: string; start: number; frames: number; bottom?: number}) {
   const frame = useCurrentFrame();
   const {p} = useLayout();
   const words = text.split(' ');
@@ -87,7 +87,7 @@ export function Caption({text, start, frames}: {text: string; start: number; fra
   const enter = interpolate(frame, [start - 6, start + 6], [0, 1], {extrapolateLeft: 'clamp', extrapolateRight: 'clamp'});
   let acc = 0;
   return (
-    <div style={{position: 'absolute', left: 0, right: 0, bottom: p ? 70 : 36, display: 'flex', justifyContent: 'center', opacity: enter, transform: `translateY(${(1 - enter) * 18}px)`}}>
+    <div style={{position: 'absolute', left: 0, right: 0, bottom: bottom ?? (p ? 70 : 36), display: 'flex', justifyContent: 'center', opacity: enter, transform: `translateY(${(1 - enter) * 18}px)`}}>
       <div style={{maxWidth: p ? 990 : 1640, padding: '16px 40px 18px', borderRadius: 28, background: 'linear-gradient(rgba(9,10,13,0.35), rgba(9,10,13,0.7))', fontSize: p ? 52 : 54, fontWeight: 800, lineHeight: 1.2, textAlign: 'center', letterSpacing: -0.5}}>
         {words.map((w, i) => {
           const a = acc / total;

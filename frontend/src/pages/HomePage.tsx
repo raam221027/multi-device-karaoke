@@ -541,7 +541,7 @@ export default function HomePage() {
       <div className="flex flex-col gap-2.5">
         {DESKTOP && (
           <>
-            <ButtonLink to="/display" state={{ asScreen: true }}>
+            <ButtonLink to="/screen" state={{ asScreen: true }}>
               {AS_SCREEN}
             </ButtonLink>
           </>
@@ -661,7 +661,7 @@ export default function HomePage() {
             one-device user wants "Create room" and "On this phone" instead, hence the different wording. */}
         {!DESKTOP && (
           <Link
-            to="/display"
+            to="/screen"
             state={{ asScreen: true }}
             className="flex min-h-14 items-center gap-3 rounded-2xl border border-line px-4 py-3 hover:border-accent"
           >

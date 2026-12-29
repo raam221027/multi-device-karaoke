@@ -34,7 +34,7 @@ export default function BecomeScreenPage() {
     onSuccess: () => {
       // Same token, now with the display role.
       phoneBecomesDisplay(roomId)
-      navigate('/display', { replace: true })
+      navigate('/screen', { replace: true })
       setToken(null)
     },
   })

@@ -15,6 +15,7 @@ import {FPS, H, VOICE, W} from './theme';
 import {FullV2, FullV2Christmas, FULL_V2_FRAMES} from './v2/FullV2';
 import {FullV3, FullV3Christmas, FULL_V3_FRAMES} from './v3/FullV3';
 import {FullV4, FullV4Christmas, FULL_V4_FRAMES} from './v4/FullV4';
+import {TwoInOneClip, TWO_IN_ONE_FRAMES} from './v4/TwoInOneClip';
 
 /** Storyboard preview: scenes 1 to 3. The rest follow once the look is approved. */
 const Storyboard: React.FC = () => (
@@ -122,6 +123,9 @@ export const Root: React.FC = () => (
     <Composition id="FullV4Portrait" component={FullV4} durationInFrames={FULL_V4_FRAMES} fps={FPS} width={1080} height={1920} />
     <Composition id="FullV4Christmas" component={FullV4Christmas} durationInFrames={FULL_V4_FRAMES} fps={FPS} width={W} height={H} />
     <Composition id="FullV4ChristmasPortrait" component={FullV4Christmas} durationInFrames={FULL_V4_FRAMES} fps={FPS} width={1080} height={1920} />
+    {/* A short clip for the 2 in 1 mode: no TV, just a phone. */}
+    <Composition id="TwoInOne" component={TwoInOneClip} durationInFrames={TWO_IN_ONE_FRAMES} fps={FPS} width={W} height={H} />
+    <Composition id="TwoInOnePortrait" component={TwoInOneClip} durationInFrames={TWO_IN_ONE_FRAMES} fps={FPS} width={1080} height={1920} />
     <Composition id="OgCard" component={OgCard} durationInFrames={1} fps={FPS} width={1200} height={630} />
     <Composition id="FullPortrait" component={Full} durationInFrames={FULL_FRAMES} fps={FPS} width={1080} height={1920} />
     <Composition id="Storyboard" component={Storyboard} durationInFrames={SCENE1_FRAMES + SCENE2_FRAMES + SCENE3_FRAMES} fps={FPS} width={W} height={H} />

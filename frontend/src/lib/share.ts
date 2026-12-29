@@ -34,7 +34,7 @@ export function joinUrl(code: string | null): string {
 
 /** Opens the display page with the code filled in, for a phone or tablet used as the screen. */
 export function displayUrl(code: string | null): string {
-  return `${publicOrigin()}/display?code=${encodeURIComponent(code ?? '')}`
+  return `${publicOrigin()}/screen?code=${encodeURIComponent(code ?? '')}`
 }
 
 /** True only when QR codes would point at an address phones can't reach. */

@@ -601,7 +601,7 @@ export function Invitation({ state, onDisconnect, onShowControls, festiveAt, por
           ? 'items-center justify-center gap-[5cqw] px-[7cqw] pt-[7cqw] pb-[calc(5cqw_+_env(safe-area-inset-bottom,0px))] text-center'
           : festive
             ? // The festive screen leaves room at the top for the string of lights.
-              'justify-center px-[4cqw] pt-[min(8cqw,12cqh)] pb-[1.5cqw]'
+              'justify-center px-[4cqw] pt-[min(7cqw,11cqh)] pb-[min(1.5cqw,2cqh)]'
             : 'justify-center px-[6cqw] py-[4cqw]'
       }`}>
       {/* Not positioned: the festive lights and fireworks inside it are placed against the whole screen. */}
@@ -614,16 +614,20 @@ export function Invitation({ state, onDisconnect, onShowControls, festiveAt, por
           {back}
         </>
       ) : (
-        <div className="flex items-center gap-[4cqw]">
-          <div className={`flex min-w-0 flex-1 flex-col ${festive ? 'gap-[1cqw]' : 'gap-[2cqw]'}`}>
-            {head}
-            {foot}
-            {festive && <FestiveIdle at={festiveAt} />}
+        <div className={`flex flex-col ${festive ? 'gap-[min(2.4cqw,4cqh)]' : ''}`}>
+          {/* The QR code starts level with "Videokehan" (festive), and sits in the middle of the text otherwise. */}
+          <div className={`flex gap-[4cqw] ${festive ? 'items-start' : 'items-center'}`}>
+            <div className={`flex min-w-0 flex-1 flex-col ${festive ? 'gap-[1cqw]' : 'gap-[2cqw]'}`}>
+              {head}
+              {foot}
+            </div>
+            <div className="flex shrink-0 flex-col gap-[1.6cqw]">
+              {qr}
+              {back}
+            </div>
           </div>
-          <div className="flex shrink-0 flex-col gap-[1.6cqw]">
-            {qr}
-            {back}
-          </div>
+          {/* The countdown and its fireworks take the whole width below. */}
+          {festive && <FestiveIdle at={festiveAt} />}
         </div>
       )}
       {onDisconnect && (

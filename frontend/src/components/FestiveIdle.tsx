@@ -136,9 +136,9 @@ function CssFireworks() {
 
 function Tile({ value, label }: { value: string; label: string }) {
   return (
-    <div className="flex min-w-[10cqw] flex-col items-center rounded-[1.2cqw] bg-white/5 px-[1.6cqw] py-[1.2cqw]">
-      <span className="text-[length:max(26px,5.4cqw)] leading-none font-extrabold tabular-nums text-ink">{value}</span>
-      <span className="mt-[0.8cqw] text-[length:max(10px,1.2cqw)] tracking-[0.18em] text-muted">{label}</span>
+    <div className="flex min-w-[10cqw] flex-col items-center rounded-[1.2cqw] bg-white/5 px-[1.6cqw] py-[min(1.2cqw,1.8cqh)]">
+      <span className="text-[length:max(26px,min(5.4cqw,10cqh))] leading-none font-extrabold tabular-nums text-ink">{value}</span>
+      <span className="mt-[min(0.8cqw,1cqh)] text-[length:max(10px,min(1.2cqw,2.2cqh))] tracking-[0.18em] text-muted">{label}</span>
     </div>
   )
 }
@@ -166,7 +166,7 @@ export default function FestiveIdle({ at }: { at?: Date }) {
     const lastTen = total <= 10
     body = (
       <>
-        <p className="text-[length:max(14px,2.1cqw)] font-bold tracking-[0.22em] text-gold">{clock.label}</p>
+        <p className="text-[length:max(14px,min(2.1cqw,4cqh))] font-bold tracking-[0.22em] text-gold">{clock.label}</p>
         {finalMinute ? (
           <div className="flex flex-col items-center">
             <span
@@ -210,7 +210,7 @@ export default function FestiveIdle({ at }: { at?: Date }) {
       <Parol color="green" width="min(4cqw, 8cqh)" side="right" offset="68%" top="1.2cqh" delay={1.6} />
       <section
         aria-label={clock.kind === 'countdown' ? `${clock.label.toLowerCase()} countdown` : 'Season greeting'}
-        className="relative z-10 mt-[1.4cqw] flex flex-col items-center gap-[1.2cqw] self-stretch rounded-[2cqw] border border-[#ffd45e]/20 bg-gradient-to-b from-[#1a2a21] to-[#0f1914] px-[3cqw] py-[1.6cqw] text-center">
+        className="relative z-10 flex flex-col items-center gap-[min(1.2cqw,1.8cqh)] self-stretch rounded-[2cqw] border border-[#ffd45e]/20 bg-gradient-to-b from-[#1a2a21] to-[#0f1914] px-[3cqw] py-[min(1.6cqw,2.4cqh)] text-center">
         {body}
       </section>
     </>

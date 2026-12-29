@@ -112,7 +112,7 @@ export function PageHeading({
 
 /** The lime text link in a heading row ("Invite +", "Full queue →"). */
 export function TextLink({ className = '', ...props }: LinkProps) {
-  return <Link className={`shrink-0 text-[14px] text-accent ${className}`} {...props} />
+  return <Link className={`-my-3 shrink-0 py-3 text-[14px] text-accent ${className}`} {...props} />
 }
 
 export function Lead({ children, className = '' }: { children: ReactNode; className?: string }) {

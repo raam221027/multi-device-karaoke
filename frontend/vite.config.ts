@@ -2,7 +2,8 @@ import tailwindcss from '@tailwindcss/vite'
 import basicSsl from '@vitejs/plugin-basic-ssl'
 import react from '@vitejs/plugin-react'
 import { networkInterfaces } from 'node:os'
-import { defineConfig } from 'vite'
+import { mkdirSync, writeFileSync } from 'node:fs'
+import { defineConfig, type Plugin } from 'vite'
 
 // The browser only talks to the Vite origin; API and broadcasting-auth calls
 // are proxied to Laravel so local dev mirrors the single-domain production setup.
@@ -31,12 +32,29 @@ function lanHost(): string {
   return found.sort((x, y) => rank(y) - rank(x))[0]?.address ?? ''
 }
 
+/** Names this build, so open apps can notice that a newer one has been published. */
+const BUILD_ID = process.env.VERCEL_GIT_COMMIT_SHA ?? String(Date.now())
+
+/** Writes dist/version.json: the app fetches it now and then and compares it with the build it is running. */
+function versionFile(): Plugin {
+  return {
+    name: 'version-file',
+    apply: 'build',
+    writeBundle(options) {
+      const dir = options.dir ?? 'dist'
+      mkdirSync(dir, { recursive: true })
+      writeFileSync(`${dir}/version.json`, JSON.stringify({ id: BUILD_ID }))
+    },
+  }
+}
+
 // https://vite.dev/config/
 export default defineConfig({
   // HTTPS (self-signed) so phones on the LAN may open the camera for the QR scanner.
-  plugins: [react(), tailwindcss(), basicSsl()],
+  plugins: [react(), tailwindcss(), basicSsl(), versionFile()],
   define: {
     __LAN_HOST__: JSON.stringify(lanHost()),
+    __BUILD_ID__: JSON.stringify(BUILD_ID),
     // Vercel sets VERCEL_ENV; staging (preview) and local builds keep the realtime console logs.
     __REALTIME_DEBUG__: JSON.stringify(process.env.VERCEL_ENV !== 'production'),
   },

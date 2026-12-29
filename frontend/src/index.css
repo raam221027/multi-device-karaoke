@@ -394,6 +394,24 @@ body {
   }
 }
 
+/* The Create room button, when it is the step to do: one soft pulse of light, then still. */
+.glow-once {
+  animation: glow-once 1.3s ease-out 1;
+}
+@keyframes glow-once {
+  from {
+    box-shadow: 0 0 0 0 color-mix(in srgb, var(--color-accent) 65%, transparent);
+  }
+  to {
+    box-shadow: 0 0 0 16px transparent;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .glow-once {
+    animation: none;
+  }
+}
+
 /* The grip on the one-device remote's handle (pages/DisplayPage.tsx) breathes three times when the rail hides. */
 .handle-grip {
   animation: handle-pulse 0.9s ease-in-out 3;
@@ -416,6 +434,7 @@ body {
 }
 
 /* Lite mode (lib/lite.ts), for weak devices such as low-end Android TVs: no looping decoration, no blurred glows. */
+html[data-lite] .glow-once,
 html[data-lite] .handle-grip,
 html[data-lite] .bulb,
 html[data-lite] .twinkle,

@@ -40,7 +40,15 @@ export default function LocalScreen({ state }: { state: RoomState }) {
   const roomId = state.room.id
   const session = useMemo(() => (token ? { roomId, token } : null), [roomId, token])
   const [armed, setArmed] = useState(false)
-  const [wanted, setWanted] = useState<View>('screen')
+  // A new room starts on the controls, so the first thing to do is pick a song. The start screen ("your song is
+  // ready, tap to start") comes up by itself the moment a song is queued, since that tap turns the sound on.
+  const queued = state.queue.current !== null || state.queue.upcoming.length > 0
+  const [wanted, setWanted] = useState<View>(queued ? 'screen' : 'controls')
+  const [hadSong, setHadSong] = useState(queued)
+  if (queued !== hadSong) {
+    setHadSong(queued)
+    if (queued && !armed) setWanted('screen')
+  }
   const arm = useCallback(() => setArmed(true), [])
   const [fullRequest, setFullRequest] = useState(0)
   const vw = useViewportWidth()
@@ -81,8 +89,7 @@ export default function LocalScreen({ state }: { state: RoomState }) {
 
   if (!session) return null
 
-  // The show can't start until someone taps it, so the screen stays up until then.
-  const view: View = armed ? wanted : 'screen'
+  const view: View = wanted
   const showScreen = view === 'screen'
   const hasSong = state.queue.current !== null
   const miniShown = !showScreen && armed && hasSong

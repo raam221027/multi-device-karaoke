@@ -109,7 +109,7 @@ export function NowSinging({ state, elapsed }: { state: RoomState; elapsed: numb
       </div>
 
       <div className="flex flex-col gap-1.5">
-        <div className="h-1 overflow-hidden rounded-full bg-surface-2" role="progressbar" aria-valuenow={Math.round(progress * 100)}>
+        <div className="h-1 overflow-hidden rounded-full bg-surface-2" role="progressbar" aria-label="Song progress" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(progress * 100)}>
           <div className="h-full rounded-full bg-accent" style={{ width: `${progress * 100}%` }} />
         </div>
         <div className="flex items-center justify-between text-[12px] text-muted tabular-nums">

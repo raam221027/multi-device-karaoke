@@ -74,6 +74,18 @@ function SetupChecklist() {
     { label: 'Invite your friends', hint: 'Optional. Share the QR or code', to: `${base}/invite`, done: invited || skipped, note: invited ? null : 'Skipped' },
     { label: 'Add the first song', hint: 'Pick a song to start', to: `${base}/search`, done: songNow || hadSong },
   ]
+  // 2 in 1: this phone is already the screen, and the first song is what the room is waiting for. No steps to read.
+  if (state.room.local_display) {
+    if (songNow || hadSong) return null
+    return (
+      <p className="text-[14px] leading-[1.45] text-muted">
+        2 in 1 is on.{' '}
+        <Link to={`${base}/invite`} className="font-semibold text-accent">
+          Invite friends (optional)
+        </Link>
+      </p>
+    )
+  }
   // Friends are optional: a screen and a first song are all it takes to start.
   if (steps[0].done && steps[2].done) return null
   // Singing solo: the next thing is the first song (a screen can be connected right after, the app offers it).
@@ -218,7 +230,7 @@ export default function LivePage() {
           <Link
             to={isHost ? `${base}/invite` : base}
             aria-label={isHost ? `Room code ${room.code}. Invite people` : `Room code ${room.code}`}
-            className="flex shrink-0 items-center gap-2 rounded-full bg-surface-2 py-1.5 pr-3 pl-3.5 text-[15px] font-bold tracking-[0.08em]"
+            className="flex min-h-11 shrink-0 items-center gap-2 rounded-full bg-surface-2 py-1.5 pr-3 pl-3.5 text-[15px] font-bold tracking-[0.08em]"
           >
             {room.code}
             {isHost && <span className="text-[13px] font-semibold tracking-normal text-accent">Invite +</span>}
@@ -282,7 +294,7 @@ export default function LivePage() {
         <SectionHeading
           title="Up next"
           aside={
-            <Link to={`${base}/queue`} className="text-accent">
+            <Link to={`${base}/queue`} className="-my-3 inline-block py-3 text-accent">
               Full queue →
             </Link>
           }

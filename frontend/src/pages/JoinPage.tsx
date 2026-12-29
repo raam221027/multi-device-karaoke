@@ -13,7 +13,7 @@ function Problem({ title, detail }: { title: string; detail: string }) {
         <h1 className="text-xl font-bold">{title}</h1>
         <p className="text-muted">{detail}</p>
       </Card>
-      <Link to="/" className="text-center text-accent">
+      <Link to="/" className="py-3 text-center text-accent underline underline-offset-2">
         Back to start
       </Link>
     </Page>
@@ -117,11 +117,11 @@ export default function JoinPage() {
 
       <p className="text-center text-[13px] leading-[1.45] text-muted">
         By joining you agree to the{' '}
-        <Link to="/terms" className="text-accent">
+        <Link to="/terms" className="text-accent underline underline-offset-2">
           Terms
         </Link>{' '}
         and{' '}
-        <Link to="/privacy" className="text-accent">
+        <Link to="/privacy" className="text-accent underline underline-offset-2">
           Privacy Policy
         </Link>
         .
@@ -130,7 +130,7 @@ export default function JoinPage() {
       {wasScreen && (
         <div className="flex flex-col gap-2">
           <Button variant="secondary" onClick={() => screen.mutate()} disabled={screen.isPending || join.isPending}>
-            {screen.isPending ? 'Connecting…' : 'Use this device as the display instead'}
+            {screen.isPending ? 'Connecting…' : 'Use this device as the screen instead'}
           </Button>
           <p className="text-center text-[14px] text-muted">This replaces the screen that’s playing now.</p>
           <ErrorText>{screen.isError && errorMessage(screen.error)}</ErrorText>

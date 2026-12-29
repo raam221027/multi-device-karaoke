@@ -21,6 +21,7 @@ import {
   displayEnded,
   getDisplaySession,
   getDisplayState,
+  deviceNoun,
   deviceType,
   isTv,
   markDisplayEnded,
@@ -358,11 +359,11 @@ function ConnectScreen({ notice: endNotice, onConnected }: { notice?: string; on
         <Logo size={34} />
         <span className="text-[25px] font-extrabold">Videokehan</span>
       </div>
-      <h1 className="text-[29px] leading-[1.15] font-bold">Connect this screen.</h1>
-      <p className="text-[15px] leading-[1.45] text-muted">
-        This screen plays the karaoke videos and shows the invite between songs. Scan the QR code with the host’s phone,
-        or enter the room code.
-      </p>
+      {/* The same words as the card on the home page that led here. */}
+      <h1 className="text-[29px] leading-[1.15] font-bold">
+        {isTv() ? 'Connect this TV.' : `Use this ${deviceNoun()} as the screen.`}
+      </h1>
+      <p className="text-[15px] leading-[1.45] text-muted">Connect to the host’s phone to play the videos here.</p>
       {notice && <p className="rounded-xl bg-surface p-3 text-[14px] text-muted">{notice}</p>}
       {hosting ? (
         <>
@@ -393,7 +394,7 @@ function ConnectScreen({ notice: endNotice, onConnected }: { notice?: string; on
             }}
             disabled={connect.isPending}
           >
-            {connect.isPending ? 'Connecting…' : 'Use as the display'}
+            {connect.isPending ? 'Connecting…' : 'Use as the screen'}
           </Button>
           <p className="text-center text-[14px] text-muted">This replaces the current screen.</p>
           <ErrorText>{connect.isError && errorMessage(connect.error)}</ErrorText>
@@ -462,6 +463,17 @@ function ConnectScreen({ notice: endNotice, onConnected }: { notice?: string; on
             </button>
           )}
         </>
+      )}
+      {/* Last, because the person who needs it has already looked through the options above: with a single phone,
+          this page is the wrong one. */}
+      {!isTv() && !hosting && !choosing && (
+        <p className="text-center text-[14px] leading-[1.45] text-muted">
+          Only have one {deviceNoun()}?{' '}
+          <Link to="/" state={{ create: true }} className="inline-block py-2 font-semibold text-accent underline underline-offset-2">
+            Create a room
+          </Link>{' '}
+          and choose “2 in 1”.
+        </p>
       )}
     </main>
   )
@@ -1112,7 +1124,7 @@ export function DisplayRoom({ session, armed, onArm, onEnd, local = false, activ
 
   // iPhone Home Screen mode can't go fullscreen for real, so the toggle turns the stage instead.
   const [sideways, setSideways] = useState(readSideways)
-  const canTurn = isStandalone() && !fullscreenSupported()
+  const canTurn = (isStandalone() || local) && !fullscreenSupported()
 
   // One-device mode. Tapping the mini player (a new `fullRequest`) opens the screen full screen: where a page can go
   // fullscreen the tap already did (see LocalScreen); on an iPhone Home Screen app, turn the stage sideways instead.
@@ -1162,23 +1174,40 @@ export function DisplayRoom({ session, armed, onArm, onEnd, local = false, activ
           type="button"
           autoFocus
           onClick={() => {
-            // A phone that is also the remote stays upright: no forced landscape.
-            if (!local) fillTouchScreen()
+            // The tap that turns on the sound also fills the screen, sideways: real fullscreen with a landscape lock
+            // where the browser allows it (Android), and the turned stage where it does not (iPhone).
+            fillTouchScreen()
+            if (local && canTurn) {
+              saveSideways(true)
+              setSideways(true)
+            }
             unlockAudio()
             onArm()
           }}
           className="flex h-full w-full flex-col items-center justify-center gap-4 bg-screen">
           <Icon src={icons.playBadge} size={48} />
-          <span className="text-[length:max(22px,3cqw)] font-bold">{touch ? 'Tap to start the show' : 'Press any key to start the show'}</span>
+          <span className="text-[length:max(22px,3cqw)] font-bold">
+            {touch ? (local ? 'Your song is ready. Tap to start.' : 'Tap to start the show') : 'Press any key to start the show'}
+          </span>
           <span className="text-[length:max(13px,1.6cqw)] text-muted">
             {touch ? 'Tap once to turn on sound.' : 'Or click anywhere. This turns on the sound.'}
           </span>
           {isAppleTouch() && (
             <span className="max-w-[80cqw] text-[length:max(13px,1.6cqw)] text-muted">
+              {local && canTurn ? 'Then turn your phone sideways. ' : ''}
               On iPhone, tap the video once when the first song appears. The next songs play by themselves.
             </span>
           )}
         </button>
+        {/* One phone: the song is already queued, so going back to the controls loses nothing. */}
+        {local && onShowControls && (
+          <button
+            type="button"
+            onClick={onShowControls}
+            className="absolute bottom-[calc(24px_+_env(safe-area-inset-bottom,0px))] left-1/2 z-10 min-h-11 -translate-x-1/2 rounded-full bg-accent-soft px-6 text-[15px] font-bold whitespace-nowrap text-accent ring-1 ring-accent/40">
+            Not yet, back to controls
+          </button>
+        )}
       </Stage>
     )
   }

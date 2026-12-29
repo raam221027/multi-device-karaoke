@@ -14,6 +14,9 @@ import { Link, useLocation, useNavigate } from "react-router-dom";
 import landingPhoto from "../assets/landing-photo.jpg";
 import * as icons from "../assets/icons";
 import InstallApp from "../components/InstallApp";
+import SetupChoice from "../components/SetupChoice";
+import Step, { type StepStatus } from "../components/Step";
+import type { Setup } from "../lib/setup";
 import {
   Button,
   ButtonLink,
@@ -98,6 +101,9 @@ const DESKTOP = detectPlatform() === "desktop";
 const CAN_SCAN = !DESKTOP && deviceType() !== "TV";
 // What to call this device on the button that makes it the screen: phone, tablet, TV or PC.
 const THIS_DEVICE = ({ Mobile: "phone", Tablet: "tablet", TV: "TV", PC: "PC" } as const)[deviceType()] ?? "device";
+// The button that turns this device into the screen for someone else's room. It is tagged "2 devices", so nobody
+// with a single phone mistakes it for their option (that is "2 in 1" when creating a room).
+const AS_SCREEN = THIS_DEVICE === "TV" ? "Show the videos on this TV" : `Use this ${THIS_DEVICE} as the screen`;
 
 /** Clicking the email copies it and opens a Gmail draft to it in a new tab. */
 function ContactFooter() {
@@ -113,16 +119,16 @@ function ContactFooter() {
           target="_blank"
           rel="noopener noreferrer"
           onClick={() => copy(CONTACT_EMAIL)}
-          className="text-accent"
+          className="inline-block py-2 text-accent underline underline-offset-2"
         >
           {status === "copied" ? "Email copied!" : CONTACT_EMAIL}
         </a>
       </span>
-      <Link to="/privacy" className="inline-block py-2 text-accent">
+      <Link to="/privacy" className="inline-block px-2 py-3 text-accent underline underline-offset-2">
         Privacy
       </Link>
       {" · "}
-      <Link to="/terms" className="inline-block py-2 text-accent">
+      <Link to="/terms" className="inline-block px-2 py-3 text-accent underline underline-offset-2">
         Terms
       </Link>
     </p>
@@ -377,33 +383,100 @@ function DemoDialog({ ref }: { ref: Ref<DemoHandle> }) {
   );
 }
 
+const NAME_KEY = "karaoke.name";
+
+function savedName(): string {
+  try {
+    return localStorage.getItem(NAME_KEY) ?? "";
+  } catch {
+    return "";
+  }
+}
+
+function saveName(name: string) {
+  try {
+    localStorage.setItem(NAME_KEY, name);
+  } catch {
+    // Storage unavailable; the name just won't be remembered.
+  }
+}
+
+/** How a step of the Create room form looks: the one to do now is outlined, the ones still to come are dimmed. */
+function stepClass(status: StepStatus): string {
+  const base = "rounded-2xl transition-[opacity,outline-color] duration-200";
+  if (status === "active") return `${base} outline-2 outline-offset-6 outline-accent/60`;
+  if (status === "todo") return `${base} opacity-80 outline-2 outline-offset-6 outline-transparent`;
+  return `${base} outline-2 outline-offset-6 outline-transparent`;
+}
+
 /** "Website entry": create a room (become the host) or join one by code. */
 export default function HomePage() {
   const navigate = useNavigate();
   const state = useLocation().state as {
     notice?: string;
     join?: boolean;
+    create?: boolean;
   } | null;
   const notice = state?.notice;
 
-  // The scan page's "Enter code instead" lands here with the code field open.
+  // The scan page's "Enter code instead" lands here with the code field open, and the connect-screen page's
+  // "only have one phone?" link with the create form open.
   const [mode, setMode] = useState<"idle" | "create" | "join">(
-    state?.join ? "join" : "idle",
+    state?.join ? "join" : state?.create ? "create" : "idle",
   );
-  const [name, setName] = useState("");
+  // The name is remembered on this device. The setup never is: nothing is ticked until the host picks, so a room is
+  // never created the wrong way by accident.
+  const [name, setName] = useState(savedName);
+  const [setup, setSetup] = useState<Setup | null>(null);
+  // Guided focus: the form lights up one step at a time. A name is "done" once the host moves on (Next on the
+  // keyboard, or tapping elsewhere), not on the first letter, so nothing flickers while they type. A remembered name
+  // counts as done already. Steps further down are dimmed, never disabled: they stay tappable.
+  const [nameConfirmed, setNameConfirmed] = useState(() => savedName().trim() !== "");
+  const step1Done = nameConfirmed && name.trim() !== "";
+  const step2Done = setup !== null;
+  const activeStep = !step1Done ? 1 : !step2Done ? 2 : 3;
+  const statusOf = (n: 1 | 2): StepStatus => ((n === 1 ? step1Done : step2Done) ? "done" : activeStep === n ? "active" : "todo");
+  const nameBlock = useRef<HTMLDivElement>(null);
+  const devicesBlock = useRef<HTMLDivElement>(null);
+  const createButton = useRef<HTMLDivElement>(null);
+  const firstStep = useRef(true);
   const [code, setCode] = useState("");
   const demo = useRef<DemoHandle>(null);
   const festive = useTheme() === "pasko";
 
   const create = useMutation({
-    mutationFn: (localDisplay: boolean) => createRoom(name.trim(), localDisplay),
-    onSuccess: (session) => navigate(`/host/${session.room.id}`),
+    // "On this device": one device is both the remote and the screen.
+    mutationFn: () => createRoom(name.trim(), setup === "device"),
+    onSuccess: (session) => {
+      saveName(name.trim());
+      // One device: the next thing to do is pick a song, so go straight to the search.
+      navigate(setup === "device" ? `/host/${session.room.id}/search` : `/host/${session.room.id}`);
+    },
   });
 
   function onCreate(e: FormEvent) {
     e.preventDefault();
-    create.mutate(false);
+    // Enter in the name box means "next": it never skips the choice, and it only creates once everything is filled in.
+    if (name.trim() && !setup) {
+      setNameConfirmed(true);
+      (document.activeElement as HTMLElement | null)?.blur();
+      return;
+    }
+    if (!name.trim() || !setup) return;
+    create.mutate();
   }
+
+  // When the spotlight moves to the next step, bring that step into view (a small phone may have it below the fold).
+  useEffect(() => {
+    if (firstStep.current) {
+      firstStep.current = false;
+      return;
+    }
+    if (mode !== "create") return;
+    const target = activeStep === 1 ? nameBlock.current : activeStep === 2 ? devicesBlock.current : createButton.current;
+    const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    target?.scrollIntoView({ behavior: reduced ? "auto" : "smooth", block: "center" });
+  }, [activeStep, mode]);
 
   function onJoin(e: FormEvent) {
     e.preventDefault();
@@ -444,7 +517,7 @@ export default function HomePage() {
           alt="Friends singing karaoke together."
           className="size-full object-cover object-[50%_35%]"
         />
-        <p className="absolute bottom-3 left-1/2 flex w-max max-w-[92%] -translate-x-1/2 items-center gap-1.5 rounded-full bg-bg/90 px-3.5 py-2 text-[14px] font-semibold lg:text-[15px]">
+        <p className="absolute bottom-3 left-1/2 flex w-max max-w-[94%] -translate-x-1/2 items-center gap-1.5 rounded-full bg-bg/90 px-3 py-2 text-[clamp(11px,3.5vw,14px)] font-semibold whitespace-nowrap lg:text-[15px]">
           <Icon src={icons.sparkles} size={14} />
           Your friends. Your songs. Your Videokehan.
         </p>
@@ -462,40 +535,76 @@ export default function HomePage() {
         {DESKTOP && (
           <>
             <ButtonLink to="/display" state={{ asScreen: true }}>
-              Use this {THIS_DEVICE} as the screen
+              {AS_SCREEN}
             </ButtonLink>
           </>
         )}
 
         {mode === "create" ? (
           <form onSubmit={onCreate} className="flex flex-col gap-2.5">
-            <TextInput
-              value={name}
-              onChange={(e) => setName(e.target.value)}
-              placeholder="Your name"
-              aria-label="Your name"
-              maxLength={30}
-              autoComplete="nickname"
-              autoFocus
-            />
+            <div ref={nameBlock} className={`flex flex-col gap-2.5 ${stepClass(statusOf(1))}`}>
+              <Step n={1} status={statusOf(1)}>
+                Your name
+              </Step>
+              <TextInput
+                value={name}
+                onChange={(e) => {
+                  setName(e.target.value);
+                  // Editing the name opens its step again.
+                  setNameConfirmed(false);
+                }}
+                onBlur={() => name.trim() && setNameConfirmed(true)}
+                onKeyDown={(e) => {
+                  if (e.key !== "Enter") return;
+                  e.preventDefault();
+                  if (!name.trim()) return;
+                  setNameConfirmed(true);
+                  // Everything filled in: Enter creates. Otherwise it moves on to the choice.
+                  if (setup) create.mutate();
+                  else e.currentTarget.blur();
+                }}
+                placeholder="Your name"
+                aria-label="Your name"
+                maxLength={30}
+                autoComplete="nickname"
+                enterKeyHint="next"
+                autoFocus={!name.trim()}
+              />
+            </div>
+            <div ref={devicesBlock} className={stepClass(statusOf(2))}>
+              <SetupChoice
+                value={setup}
+                onChange={(choice) => {
+                  setSetup(choice);
+                  // The host has moved past the name (iPhone Safari does not blur the box when a button is tapped).
+                  if (name.trim()) setNameConfirmed(true);
+                }}
+                noun={THIS_DEVICE}
+                status={statusOf(2)}
+              />
+            </div>
             <ErrorText>
               {create.isError && errorMessage(create.error)}
             </ErrorText>
-            <Button
-              type="submit"
-              icon={icons.plusOnAccent}
-              disabled={!name.trim() || create.isPending}
-            >
-              {create.isPending ? "Creating…" : "Create room"}
-            </Button>
-            <Button
-              type="button"
-              variant="secondary"
-              disabled={!name.trim() || create.isPending}
-              onClick={() => create.mutate(true)}
-            >
-              Just this phone: control and watch here
-            </Button>
+            {/* The button says what is still missing, so it never has to be guessed. */}
+            <div ref={createButton}>
+              <Button
+                // Remounted when it becomes the step to do, so its glow plays once each time.
+                key={activeStep === 3 ? "ready" : "waiting"}
+                type="submit"
+                className={activeStep === 3 ? "glow-once ring-2 ring-accent ring-offset-2 ring-offset-bg" : ""}
+                icon={name.trim() && setup ? icons.plusOnAccent : undefined}
+                disabled={!name.trim() || !setup || create.isPending}
+              >
+                {create.isPending
+                  ? "Creating…"
+                  : !name.trim()
+                    ? "Add your name to continue"
+                    : !setup
+                      ? "Choose 1 or 2 devices to continue"
+                      : "Create room"}
+              </Button>
+            </div>
           </form>
         ) : (
           <Button
@@ -541,25 +650,25 @@ export default function HomePage() {
           </form>
         )}
 
-        {/* The app needs two devices: this phone is the remote, another one plays the videos. */}
+        {/* For the other half of a two-device setup: this device plays the videos, a friend holds the remote. A
+            one-device user wants "Create room" and "On this phone" instead, hence the different wording. */}
         {!DESKTOP && (
           <Link
             to="/display"
             state={{ asScreen: true }}
-            className="flex items-center gap-4 rounded-2xl border border-accent/60 bg-surface p-4 hover:border-accent"
+            className="flex min-h-14 items-center gap-3 rounded-2xl border border-line px-4 py-3 hover:border-accent"
           >
-            <Icon src={icons.monitorLime} size={36} />
+            <Icon src={icons.monitorLime} size={24} />
             <span className="flex flex-1 flex-col gap-0.5">
-              <span className="text-[16px] font-bold">Use this {THIS_DEVICE} as the screen</span>
-              <span className="text-[14px] leading-[1.35] text-muted">
-                Play the videos here. The host controls it from another phone.
+              <span className="flex flex-wrap items-center gap-x-2 gap-y-0.5">
+                <span className="text-[15px] font-bold">{AS_SCREEN}</span>
+                <span className="rounded-full bg-surface-2 px-2 py-px text-[12px] font-semibold text-muted">2 devices</span>
               </span>
+              <span className="text-[13px] leading-[1.35] text-muted">Another device is the remote.</span>
             </span>
-            <Icon src={icons.chevronRight} size={20} />
+            <Icon src={icons.chevronRight} size={18} />
           </Link>
         )}
-
-        <InstallApp />
 
         <p className="text-center text-[14px] leading-[1.45] text-muted lg:text-[16px]">
           Free. No sign-up.
@@ -572,7 +681,7 @@ export default function HomePage() {
           <button
             type="button"
             onClick={() => demo.current?.open()}
-            aria-label="Watch how it works"
+            aria-label="See how it works"
             className="relative aspect-[1680/800] w-full overflow-hidden rounded-3xl border border-line"
           >
             <img
@@ -591,6 +700,9 @@ export default function HomePage() {
           <DemoDialog ref={demo} />
         </>
       )}
+
+      {/* After the demo: a first-time visitor should learn what this is before being asked to install it. */}
+      <InstallApp />
 
       {/* Support card hidden for now — uncomment to bring it back.
       <Link

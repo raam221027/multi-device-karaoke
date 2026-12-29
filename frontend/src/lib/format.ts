@@ -151,9 +151,10 @@ export function singerStatus(state: RoomState, participantId: number): string | 
   return queued > 0 ? `${queued} ${queued === 1 ? 'song' : 'songs'} queued` : null
 }
 
-/** The screen's name: whose phone it is ("Ana - Display") or what joined by code ("PC - Display"). */
+/** The screen's name: whose phone it is ("Ana - Screen") or what joined by code ("TV - Screen", "PC - Screen"). */
 export function displayLabel(p: Pick<Participant, 'device' | 'display_name'>): string {
-  return `${p.device ?? p.display_name ?? 'Screen'} - Display`
+  const name = p.device === 'Mobile' ? 'Phone' : (p.device ?? p.display_name)
+  return name ? `${name} - Screen` : 'Screen'
 }
 
 /** What the room's screen is, for sentences like "the QR code on the TV". */

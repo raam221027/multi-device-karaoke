@@ -3,6 +3,7 @@
   "redirects": [{ "source": "/support/:path*", "destination": "/", "permanent": false }],
   "rewrites": [{ "source": "/(.*)", "destination": "/index.html" }],
   "headers": [
+    { "source": "/version.json", "headers": [{ "key": "Cache-Control", "value": "no-store" }] },
     {
       "source": "/(.*)",
       "headers": [

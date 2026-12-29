@@ -99,6 +99,7 @@ export default function SettingsPage() {
             <button
               type="button"
               aria-label="Rename the room"
+              className="-m-3 flex size-11 shrink-0 items-center justify-center"
               onClick={() => {
                 setName(value.name ?? '')
                 setEditing(true)
@@ -108,7 +109,7 @@ export default function SettingsPage() {
             </button>
           </div>
         )}
-        <Link to={`${base}/invite`} className="py-2 text-[14px] text-accent">
+        <Link to={`${base}/invite`} className="py-3 text-[14px] text-accent">
           View QR &amp; share invitation →
         </Link>
       </section>

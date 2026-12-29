@@ -4,7 +4,9 @@ import { StrictMode, Suspense } from 'react'
 import { createRoot } from 'react-dom/client'
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom'
 import RoomEndedModal from './components/RoomEndedModal.tsx'
+import ScrollToTop from './components/ScrollToTop.tsx'
 import Snow from './components/Snow.tsx'
+import UpdateBanner from './components/UpdateBanner.tsx'
 import { Loading } from './components/ui.tsx'
 import './index.css'
 import './lib/install.ts'
@@ -54,6 +56,8 @@ createRoot(document.getElementById('root')!).render(
   <StrictMode>
     <QueryClientProvider client={queryClient}>
       <BrowserRouter>
+        <ScrollToTop />
+        <UpdateBanner />
         <Suspense fallback={<Loading>Loading…</Loading>}>
         <Routes>
           <Route path="/" element={<HomePage />} />
@@ -76,6 +80,8 @@ createRoot(document.getElementById('root')!).render(
             <Route path="room" element={<Navigate to=".." replace />} />
           </Route>
           <Route path="/display" element={<DisplayPage />} />
+          {/* The same page under the word people use: the address typed on a TV reads /screen. */}
+          <Route path="/screen" element={<DisplayPage />} />
           {/* Development only: the idle screen with the Christmas clock set just before New Year. */}
           {import.meta.env.DEV && <Route path="/festive-preview" element={<FestivePreviewPage />} />}
           {SHOW_SUPPORT && <Route path="/support" element={<SupportPage />} />}

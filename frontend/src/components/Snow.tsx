@@ -14,7 +14,8 @@ const FLAKES = Array.from({ length: 34 }, (_, i) => ({
 /** A gentle snowfall over the page while the Christmas theme is on. Never over the TV's video. */
 export default function Snow() {
   const theme = useTheme()
-  const onScreen = useLocation().pathname.startsWith('/display')
+  const path = useLocation().pathname
+  const onScreen = path.startsWith('/display') || path.startsWith('/screen')
   if (theme !== 'pasko' || onScreen || isLite()) return null
   return (
     <div aria-hidden className="pointer-events-none fixed inset-0 z-[5] overflow-hidden">

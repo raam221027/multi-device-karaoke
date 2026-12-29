@@ -85,7 +85,7 @@ export default function RemoveGuestPage() {
           </Button>
           {isDisplay ? (
             <TextLink to={`${base}/invite/tv`} state={{ switching: true }} className="text-center">
-              Switch to another display instead
+              Switch to another screen instead
             </TextLink>
           ) : (
             <TextLink to={`${guestsPath}/${guest.id}/make-host`} className="text-center">

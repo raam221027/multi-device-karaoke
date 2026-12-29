@@ -7,7 +7,7 @@ import Sheet from '../../components/Sheet'
 import { Avatar, Banner, Button, ButtonLink, ErrorText, Icon, Lead, PageHeading, Screen } from '../../components/ui'
 import { displayLabel } from '../../lib/format'
 import { useRoom, useRoomMutation } from '../../lib/roomContext'
-import { errorMessage, makeDisplay } from '../../lib/rooms'
+import { errorMessage, makeDisplay, setLocalDisplay } from '../../lib/rooms'
 import { publicHost } from '../../lib/share'
 
 /** A big tappable choice: an icon, a title, one line, an arrow. */
@@ -44,6 +44,8 @@ export default function TvInvitePage() {
   const [codeSheet, setCodeSheet] = useState(false)
   const [phoneSheet, setPhoneSheet] = useState(false)
   const pick = useRoomMutation((participantId: number) => makeDisplay(room.id, participantId))
+  // No TV after all: this phone becomes the screen too (2 in 1). Any other screen is replaced.
+  const both = useRoomMutation(() => setLocalDisplay(room.id, true))
 
   // The screen is a different one than when this page opened: say so, then back to the room.
   const [startedWith] = useState(screen?.id ?? null)
@@ -67,8 +69,16 @@ export default function TvInvitePage() {
       </Lead>
 
       <div className="flex flex-col gap-3">
-        <Choice icon={icons.monitor} title="A TV, laptop or tablet" detail={<>Open {publicHost()}/display and type the code</>} onClick={() => setCodeSheet(true)} />
+        <Choice icon={icons.monitor} title="A TV, laptop or tablet" detail={<>Open {publicHost()}/screen and type the code</>} onClick={() => setCodeSheet(true)} />
         <Choice icon={icons.smartphone} title="A phone in this room" detail="Pick one of the phones already here" onClick={() => setPhoneSheet(true)} />
+        {/* The way out for a host with no TV: it is a move too, so it belongs with the other places the videos can go. */}
+        <Choice
+          icon={icons.smartphone}
+          title="Just this phone (2 in 1)"
+          detail={both.isPending ? 'Setting up…' : screen ? 'No TV needed. This phone becomes the screen too, and replaces the current one.' : 'No TV needed. This phone is the remote and the screen.'}
+          onClick={() => !both.isPending && both.mutate(undefined, { onSuccess: () => navigate(base) })}
+        />
+        <ErrorText>{both.isError && errorMessage(both.error)}</ErrorText>
       </div>
 
       <ButtonLink to={base} variant="secondary">

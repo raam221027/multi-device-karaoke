@@ -2,6 +2,7 @@ import * as icons from '../assets/icons'
 import { displayLabel } from '../lib/format'
 import { useRoom, useRoomMutation } from '../lib/roomContext'
 import { setLocalDisplay } from '../lib/rooms'
+import OnePhoneLink from './OnePhoneLink'
 import { Button, ButtonLink, Icon, StatusPill } from './ui'
 
 /**
@@ -23,11 +24,14 @@ export default function ScreenCard({ showMove = true }: { showMove?: boolean }) 
           <span className="flex size-10 shrink-0 items-center justify-center rounded-full bg-surface-2">
             <Icon src={icons.smartphone} size={20} />
           </span>
-          <div className="flex min-w-0 flex-1 flex-col gap-0.5">
-            <p className="truncate text-[15px] font-bold">This phone · Host and screen</p>
-            <p className="text-[13px] text-muted">Tap Screen, or the small video, to switch.</p>
+          <div className="flex min-w-0 flex-1 flex-col gap-1">
+            {/* Wraps instead of cutting off: on a narrow phone the Connected tag drops under the title. */}
+            <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
+              <p className="text-[15px] font-bold">This phone (2 in 1)</p>
+              <StatusPill tone="accent">Connected</StatusPill>
+            </div>
+            <p className="text-[13px] leading-[1.4] text-muted">Remote and screen in one. Tap Screen to switch.</p>
           </div>
-          <StatusPill tone="accent">Connected</StatusPill>
         </div>
         <div className="flex gap-2">
           <ButtonLink to={`${base}/invite/tv`} variant="secondary" className="h-11! flex-1 text-[14px]!">
@@ -71,9 +75,12 @@ export default function ScreenCard({ showMove = true }: { showMove?: boolean }) 
           </ButtonLink>
         </div>
       ) : (
-        <ButtonLink to={`${base}/invite/tv`} className="h-11! text-[14px]!">
-          Connect a screen
-        </ButtonLink>
+        <>
+          <ButtonLink to={`${base}/invite/tv`} className="h-11! text-[14px]!">
+            Connect a screen
+          </ButtonLink>
+          <OnePhoneLink className="-mb-2" />
+        </>
       )}
     </div>
   )

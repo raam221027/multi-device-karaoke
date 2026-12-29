@@ -5,6 +5,7 @@ import { setToken } from '../lib/api'
 import { phoneBecomesDisplay } from '../lib/display'
 import { RoomContext } from '../lib/roomContext'
 import { useRoomState } from '../lib/useRoomState'
+import ConnectionStrip from './ConnectionStrip'
 import { UndoProvider } from './UndoToast'
 import FirstSongPrompt from './FirstSongPrompt'
 import LocalScreen from './LocalScreen'
@@ -107,10 +108,11 @@ export default function RoomLayout({ role }: { role: 'host' | 'guest' }) {
   return (
     <RoomContext.Provider value={{ state, roomId: state.room.id, base, isHost }}>
       <UndoProvider roomId={state.room.id}>
+        <ConnectionStrip failing={query.isRefetchError} />
         {/* One-device mode keeps the mini player or the Screen button in the bottom corner: leave room under the page. */}
-        <div className={`mx-auto min-h-screen max-w-md lg:max-w-2xl ${isHost && state.room.local_display ? 'pb-[180px]' : 'pb-[96px]'}`}>
+        <main className={`mx-auto min-h-screen max-w-md lg:max-w-2xl ${isHost && state.room.local_display ? 'pb-[180px]' : 'pb-[96px]'}`}>
           <Outlet />
-        </div>
+        </main>
         <FirstSongPrompt />
         {/* One-device mode: this phone is the screen too. */}
         {isHost && state.room.local_display && <LocalScreen state={state} />}

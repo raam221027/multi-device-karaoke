@@ -27,7 +27,7 @@ export default function BecomeScreenPage() {
   const device = deviceNoun()
   const next = candidates.find((p) => p.id === picked) ?? null
   const nextName = (p: { role: string; display_name: string | null }) =>
-    p.role === 'display' ? 'the current display' : (p.display_name ?? 'them')
+    p.role === 'display' ? 'the current screen' : (p.display_name ?? 'them')
 
   const handOff = useMutation({
     mutationFn: (participantId: number) => becomeDisplay(roomId, participantId),
@@ -109,7 +109,7 @@ export default function BecomeScreenPage() {
             ? 'Switching…'
             : next
               ? next.role === 'display'
-                ? `Swap with the current display`
+                ? `Swap with the current screen`
                 : `Make ${nextName(next)} the host and play here`
               : 'Choose who controls the room'}
         </Button>

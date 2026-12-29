@@ -37,7 +37,7 @@ function pickIdeas(current: string[]): string[] {
 
 function MoreButton({ onClick, disabled }: { onClick: () => void; disabled?: boolean }) {
   return (
-    <button type="button" onClick={onClick} disabled={disabled} className="font-semibold text-accent disabled:opacity-40">
+    <button type="button" onClick={onClick} disabled={disabled} className="-my-2 min-h-11 px-3 font-semibold text-accent disabled:opacity-40">
       More
     </button>
   )
@@ -249,6 +249,10 @@ export default function SearchPage() {
     <Screen>
       <PageHeading eyebrow="Song search" title="Find a song" />
 
+      {state.room.local_display && !state.queue.current && state.queue.upcoming.length === 0 && (
+        <Note icon={icons.sparkles}>2 in 1 is on. Pick a song and it plays on this phone.</Note>
+      )}
+
       <form onSubmit={onSubmit} role="search">
         <label className="flex h-[54px] items-center gap-3 rounded-2xl border border-line bg-surface px-4 focus-within:border-accent">
           <Icon src={icons.searchField} size={20} />
@@ -309,7 +313,7 @@ export default function SearchPage() {
           type="button"
           aria-pressed={karaoke}
           onClick={() => setKaraoke(!karaoke)}
-          className={`rounded-full px-[9px] py-[5px] text-[12px] font-bold uppercase ${
+          className={`relative rounded-full px-[9px] py-[5px] text-[12px] font-bold uppercase before:absolute before:-inset-y-2.5 before:inset-x-0 before:content-[''] ${
             karaoke ? 'bg-accent-soft text-accent' : 'bg-surface-2 text-muted'
           }`}
         >
@@ -361,7 +365,7 @@ export default function SearchPage() {
                   key={idea}
                   type="button"
                   onClick={() => searchFor(idea)}
-                  className="rounded-full border border-line bg-surface px-3.5 py-2 text-[14px] font-semibold hover:border-accent"
+                  className="min-h-11 rounded-full border border-line bg-surface px-4 py-2 text-[14px] font-semibold hover:border-accent"
                 >
                   {idea}
                 </button>

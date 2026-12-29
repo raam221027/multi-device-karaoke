@@ -32,6 +32,7 @@ import {
   type DisplaySession,
 } from '../lib/display'
 import { shortSongName } from '../lib/format'
+import { isLegacyBrowser } from '../lib/legacy'
 import { exitFullscreen, fillTouchScreen, fullscreenElement, fullscreenSupported, isAppleTouch, isTouchScreen } from '../lib/fullscreen'
 import { showIfRoomClosed } from '../lib/roomEnded'
 import { randomScore } from '../lib/score'
@@ -41,6 +42,7 @@ import { joinUrl, publicHost } from '../lib/share'
 import { useDarkScreen, useRoomTheme, useTheme } from '../lib/theme'
 import type { QueueItem, RoomState } from '../lib/types'
 import { useRoomChannel } from '../lib/useRoomChannel'
+import { LegacyConnect, LegacyRoom } from './LegacyScreen'
 
 // The TV reacts to pause/skip from phones, so without Reverb it polls faster than phones do.
 const POLL_MS = 2000
@@ -1343,10 +1345,14 @@ export default function DisplayPage() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
   const [notice, setNotice] = useState<string>()
+  // An old TV browser can't draw the full design: it gets the plain screen instead (see lib/legacy.ts).
+  const legacy = isLegacyBrowser()
+  const Connect = legacy ? LegacyConnect : ConnectScreen
+  const Room = legacy ? LegacyRoom : DisplayRoom
 
   if (!session) {
     return (
-      <ConnectScreen
+      <Connect
         notice={notice}
         onConnected={(s, options) => {
           // A typed code is a tap, so sound can start right away. A scan has no tap on this screen: ask for one.
@@ -1358,7 +1364,7 @@ export default function DisplayPage() {
   }
 
   return (
-    <DisplayRoom
+    <Room
       session={session}
       armed={armed}
       onArm={() => setArmed(true)}

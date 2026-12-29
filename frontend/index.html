@@ -33,6 +33,31 @@
   </head>
   <body>
     <div id="root"></div>
+    <!-- A TV whose browser is too old to run the app would show a blank page. Plain ES5 on purpose: it must run there.
+         If nothing has appeared after 15 seconds, say what to do instead. It hides again if the app does start. -->
+    <div id="old-browser" style="display:none;position:fixed;top:0;left:0;right:0;bottom:0;padding:6%;background:#101115;color:#f4f4f6;font-family:Arial,sans-serif;text-align:center;z-index:99">
+      <h1 style="font-size:36px;margin:8% 0 16px">This browser can’t run Videokehan</h1>
+      <p style="font-size:22px;line-height:1.5;color:#a6a9b7;margin:0 auto;max-width:760px">
+        Use your phone instead: open <strong style="color:#d4f578">videokehan.com</strong> on it, create a room and choose
+        “2 in 1”. Then cast or mirror your phone to the TV.
+      </p>
+    </div>
+    <script>
+      (function () {
+        var waited = 0
+        var timer = setInterval(function () {
+          waited += 1
+          var root = document.getElementById('root')
+          var note = document.getElementById('old-browser')
+          if (!root || !note) return clearInterval(timer)
+          if (root.firstChild) {
+            note.style.display = 'none'
+            return clearInterval(timer)
+          }
+          if (waited >= 15) note.style.display = 'block'
+        }, 1000)
+      })()
+    </script>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>

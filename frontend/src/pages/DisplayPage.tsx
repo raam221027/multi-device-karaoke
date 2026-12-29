@@ -30,7 +30,7 @@ import {
   type DisplaySession,
 } from '../lib/display'
 import { shortSongName } from '../lib/format'
-import { exitFullscreen, fillTouchScreen, fullscreenElement, fullscreenSupported, isTouchScreen } from '../lib/fullscreen'
+import { exitFullscreen, fillTouchScreen, fullscreenElement, fullscreenSupported, isAppleTouch, isTouchScreen } from '../lib/fullscreen'
 import { showIfRoomClosed } from '../lib/roomEnded'
 import { randomScore } from '../lib/score'
 import { unlockAudio } from '../lib/scoringAudio'
@@ -44,9 +44,6 @@ import { useRoomChannel } from '../lib/useRoomChannel'
 const POLL_MS = 2000
 const LIVE_POLL_MS = 30_000
 
-/** iPhone or iPad (iPadOS reports itself as a Mac; only the touch screen gives it away). */
-const isAppleTouch = () =>
-  /iPhone|iPod|iPad/.test(navigator.userAgent) || (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1)
 /** Opened from a Home Screen icon: already full screen, with no browser bars. */
 const isStandalone = () =>
   window.matchMedia('(display-mode: standalone)').matches || (navigator as Navigator & { standalone?: boolean }).standalone === true
@@ -176,7 +173,7 @@ function useFullscreen(sideways?: Sideways): Fullscreen {
 function FullscreenButton({ fullscreen, compact }: { fullscreen: Fullscreen; compact?: boolean }) {
   if (!fullscreen.available) return null
   return (
-    <div className={`flex w-full flex-col gap-1.5 ${compact ? 'mt-auto' : ''}`}>
+    <div className="flex w-full flex-col gap-1.5">
       <button
         type="button"
         onClick={fullscreen.toggle}
@@ -502,7 +499,7 @@ function JoinCode({ state, size }: { state: RoomState; size: string }) {
 // A host phone that goes quiet this long is probably gone (a locked phone also stops checking in, so it's only a hint).
 const HOST_AWAY_MINUTES = 30
 
-export function Invitation({ state, onDisconnect, onShowControls, festiveAt }: {
+export function Invitation({ state, onDisconnect, onShowControls, festiveAt, portrait = false }: {
   state: RoomState
   /** A screen of its own can let go of the room. */
   onDisconnect?: () => void
@@ -510,38 +507,90 @@ export function Invitation({ state, onDisconnect, onShowControls, festiveAt }: {
   onShowControls?: () => void
   /** Preview only: the time the Christmas card shows instead of the real clock. */
   festiveAt?: Date
+  /** A phone held upright: everything stacks in a column, with a much bigger QR code. */
+  portrait?: boolean
 }) {
   const { room } = state
   const hostGone = (state.host_away_minutes ?? 0) >= HOST_AWAY_MINUTES && state.queue.upcoming.length === 0
   // Between songs there is no video to cover, so the Pasko theme gets the big countdown and the fireworks here.
   const festive = useTheme() === 'pasko'
+
+  const hint = hostGone
+    ? 'The host is away. They can rejoin with the code.'
+    : state.queue.upcoming.length > 0
+      ? 'Starting the next song…'
+      : 'Scan to join, then add a song.'
+
+  // The QR code is what guests scan from across the room, so it takes as much of the screen as it can.
+  const qrSize = portrait
+    ? festive
+      ? 'w-[min(52cqw,28cqh)]'
+      : 'w-[min(64cqw,40cqh)]'
+    : festive
+      ? 'w-[17cqw] max-w-[36cqh]'
+      : onShowControls
+        ? 'w-[min(34cqw,50cqh)]'
+        : 'w-[min(34cqw,66cqh)]'
+  const qr = <JoinCode state={state} size={qrSize} />
+
+  const head = (
+    <>
+      <p className={`${portrait ? 'text-[length:max(20px,5.5cqw)]' : 'text-[length:max(22px,3cqw)]'} font-extrabold text-accent`}>
+        Videokehan
+      </p>
+      <p
+        className={`${
+          portrait ? 'text-[length:max(28px,9cqw)]' : festive ? 'text-[length:max(26px,4.4cqw)]' : 'text-[length:max(32px,6cqw)]'
+        } leading-[1.1]`}>
+        The mic is for everyone.
+      </p>
+    </>
+  )
+
+  const foot = portrait ? (
+    <>
+      <p className="text-[length:max(13px,3.6cqw)] text-muted">{publicHost()}</p>
+      {/* Guests type this when they can't scan, so it is large and spaced out. */}
+      <p className="text-[length:max(30px,11cqw)] leading-none font-extrabold tracking-[0.16em] text-ink">{room.code}</p>
+      <p className="text-[length:max(14px,3.8cqw)] text-muted">{hint}</p>
+    </>
+  ) : (
+    <>
+      <p className="text-[length:max(14px,2cqw)] text-muted">
+        {publicHost()} · <span className="font-bold text-ink">{room.code}</span>
+      </p>
+      <p className="text-[length:max(13px,1.6cqw)] text-muted">{hint}</p>
+    </>
+  )
+
   return (
     <main
-      className={`relative flex h-full flex-col justify-center overflow-y-auto bg-screen ${
-        // The festive screen leaves room at the top for the string of lights.
-        festive ? 'px-[4cqw] pt-[8cqw] pb-[3cqw]' : 'p-[6cqw]'
+      className={`relative flex h-full flex-col overflow-y-auto bg-screen ${
+        portrait
+          ? 'items-center justify-center gap-[6cqw] px-[7cqw] pt-[8cqw] pb-[calc(88px_+_env(safe-area-inset-bottom,0px))] text-center'
+          : festive
+            ? // The festive screen leaves room at the top for the string of lights.
+              'justify-center px-[4cqw] pt-[8cqw] pb-[3cqw]'
+            : 'justify-center px-[6cqw] py-[4cqw]'
       }`}>
       {/* Not positioned: the festive lights and fireworks inside it are placed against the whole screen. */}
-      <div className="flex items-center gap-[4cqw]">
-        <div className={`flex min-w-0 flex-1 flex-col ${festive ? 'gap-[1.2cqw]' : 'gap-[2cqw]'}`}>
-          <p className="text-[length:max(22px,3cqw)] font-extrabold text-accent">Videokehan</p>
-          <p className={`${festive ? 'text-[length:max(26px,4.4cqw)]' : 'text-[length:max(32px,6cqw)]'} leading-[1.1]`}>
-            The mic is for everyone.
-          </p>
-          <p className="text-[length:max(14px,2cqw)] text-muted">
-            {publicHost()} · <span className="font-bold text-ink">{room.code}</span>
-          </p>
-          <p className="text-[length:max(13px,1.6cqw)] text-muted">
-            {hostGone
-              ? 'The host is away. They can rejoin with the code.'
-              : state.queue.upcoming.length > 0
-                ? 'Starting the next song…'
-                : 'Scan to join, then add a song.'}
-          </p>
+      {portrait ? (
+        <>
+          <div className="flex flex-col items-center gap-[2cqw]">{head}</div>
+          {qr}
+          <div className="flex flex-col items-center gap-[2.5cqw]">{foot}</div>
           {festive && <FestiveIdle at={festiveAt} />}
+        </>
+      ) : (
+        <div className="flex items-center gap-[4cqw]">
+          <div className={`flex min-w-0 flex-1 flex-col ${festive ? 'gap-[1.2cqw]' : 'gap-[2cqw]'}`}>
+            {head}
+            {foot}
+            {festive && <FestiveIdle at={festiveAt} />}
+          </div>
+          {qr}
         </div>
-        <JoinCode state={state} size={festive ? 'w-[17cqw] max-w-[36cqh]' : 'w-[28cqw] max-w-[60cqh]'} />
-      </div>
+      )}
       {onShowControls && (
         <button
           type="button"
@@ -579,15 +628,36 @@ function useSwapNotice(current: QueueItem): boolean {
 // the video and the strip never overlap.
 const STRIP = 'w-[max(120px,12cqw)]'
 const BESIDE_STRIP = 'right-[max(120px,12cqw)]'
-// With the strip hidden in one-device mode: just room for the remote rail, never over the video.
-const BAR_BELOW = 'bottom-12'
-const BAR_BESIDE = 'right-14'
+// With the strip hidden in one-device mode: just room for the remote rail, never over the video. The rail and its
+// handle sit clear of the iPhone's home bar and notch (the safe-area insets), where taps can be unreliable.
+const BAR_BELOW = 'bottom-[calc(48px_+_env(safe-area-inset-bottom,0px))]'
+const BAR_BESIDE = 'right-[calc(56px_+_env(safe-area-inset-right,0px))]'
 // While the rail is away a thin handle keeps its edge: the one place a touch can bring it back without
-// anything in front of the player.
-const HANDLE_BELOW = 'bottom-6'
-const HANDLE_BESIDE = 'right-6'
+// anything in front of the player. 32px is enough for a thumb; the grip drawn in it is thinner.
+const HANDLE_BELOW = 'bottom-[calc(32px_+_env(safe-area-inset-bottom,0px))]'
+const HANDLE_BESIDE = 'right-[calc(32px_+_env(safe-area-inset-right,0px))]'
 // How long the rail stays up after a touch.
 const RAIL_MS = 8000
+
+// The first time the rail hides on a device, its handle also says what it is for, for this long.
+const RAIL_TIP_KEY = 'karaoke.railTip'
+const RAIL_TIP_MS = 6000
+
+function railTipSeen(): boolean {
+  try {
+    return localStorage.getItem(RAIL_TIP_KEY) !== null
+  } catch {
+    return false
+  }
+}
+
+function markRailTipSeen() {
+  try {
+    localStorage.setItem(RAIL_TIP_KEY, '1')
+  } catch {
+    // Storage unavailable; the tip may show again.
+  }
+}
 
 /** The video, one player for the whole session (see YouTubePlayer). Hidden between songs. */
 function VideoLayer({ song, playing, paused, portrait, full, bar, handle, mini, session, queryKey, onBlocked, onFinished }: {
@@ -701,13 +771,15 @@ function RemoteRail({ portrait, paused, awake, onWake, onControls, onPause, onSk
       className={`absolute flex bg-screen transition-opacity duration-300 ${
         awake ? 'opacity-100' : 'pointer-events-none opacity-0'
       } ${
-        portrait ? 'inset-x-0 bottom-0 h-12 flex-row items-center justify-around px-3' : 'inset-y-0 right-0 w-14 flex-col items-center justify-around py-3'
+        portrait
+          ? 'inset-x-0 bottom-0 h-[calc(48px_+_env(safe-area-inset-bottom,0px))] flex-row items-center justify-around px-3 pb-[env(safe-area-inset-bottom,0px)]'
+          : 'inset-y-0 right-0 w-[calc(56px_+_env(safe-area-inset-right,0px))] flex-col items-center justify-around py-3 pr-[env(safe-area-inset-right,0px)]'
       }`}>
       <button
         type="button"
         aria-label="Back to controls"
         onClick={act(onControls)}
-        className="flex h-11 items-center justify-center gap-2 rounded-xl bg-accent px-3 text-[14px] font-bold text-accent-ink">
+        className="flex h-11 items-center justify-center gap-2 rounded-xl border border-accent/50 bg-accent-soft px-3 text-[14px] font-bold text-accent">
         <Icon src={icons.navSliders} size={20} />
         {portrait && 'Controls'}
       </button>
@@ -721,31 +793,38 @@ function RemoteRail({ portrait, paused, awake, onWake, onControls, onPause, onSk
   )
 }
 
-/** One-device mode: back to the host controls. Lives in the info area, never over the video. */
-function ControlsButton({ onClick, compact }: { onClick: () => void; compact?: boolean }) {
+/** The one-device remote: back to the host controls, pause or resume, skip. */
+type Remote = { paused: boolean; onControls: () => void; onPause: () => void; onSkip: () => void }
+
+/**
+ * The remote's three buttons as a row of icons, for the side panel. The same three as the rail beside a full-screen
+ * video, so the phone looks the same whether or not the panel is shown. In the info area, never over the video.
+ */
+function RemoteIcons({ remote, large }: { remote: Remote; large?: boolean }) {
+  const button = `flex w-full items-center justify-center rounded-xl transition-transform active:scale-[0.95] ${large ? 'h-12' : 'h-10'}`
   return (
-    <button
-      type="button"
-      onClick={onClick}
-      aria-label="Back to controls"
-      className={`flex w-full items-center justify-center gap-[0.5em] rounded-xl border border-accent/40 bg-accent-soft font-bold text-accent transition-transform active:scale-[0.97] ${
-        compact ? 'mt-auto min-h-9 px-2 text-[length:max(12px,0.95cqw)]' : 'min-h-11 px-4 text-[15px]'
-      }`}>
-      <span aria-hidden className="text-[1.15em] leading-none">←</span>
-      {/* The strip is narrow: the short name fits, and the arrow already says "back". */}
-      {compact ? 'Controls' : 'Back to controls'}
-    </button>
+    <div className="grid w-full grid-cols-3 gap-1.5">
+      <button type="button" aria-label="Back to controls" onClick={remote.onControls} className={`${button} border border-accent/50 bg-accent-soft`}>
+        <Icon src={icons.navSliders} size={20} />
+      </button>
+      <button type="button" aria-label={remote.paused ? 'Resume' : 'Pause'} onClick={remote.onPause} className={`${button} bg-surface`}>
+        <Icon src={remote.paused ? icons.playSmall : icons.pauseSmall} size={20} />
+      </button>
+      <button type="button" aria-label="Skip this song" onClick={remote.onSkip} className={`${button} bg-surface`}>
+        <Icon src={icons.skipForward} size={20} />
+      </button>
+    </div>
   )
 }
 
-export function NowPlaying({ state, blocked, portrait, fullscreen, onShowControls, festiveAt }: {
+export function NowPlaying({ state, blocked, portrait, fullscreen, remote, festiveAt }: {
   state: RoomState
   blocked: boolean
   portrait: boolean
   /** Phones and tablets only. */
   fullscreen: Fullscreen | null
-  /** One-device mode only. */
-  onShowControls?: () => void
+  /** One-device mode only: the remote's three buttons replace a separate Controls button. */
+  remote?: Remote
   /** Preview only: the time the Christmas card shows instead of the real clock. */
   festiveAt?: Date
 }) {
@@ -804,7 +883,7 @@ export function NowPlaying({ state, blocked, portrait, fullscreen, onShowControl
             )}
           </div>
         </div>
-        {onShowControls && <ControlsButton onClick={onShowControls} />}
+        {remote && <RemoteIcons remote={remote} large />}
         {fullscreen && <FullscreenButton fullscreen={fullscreen} />}
       </aside>
     )
@@ -862,10 +941,14 @@ export function NowPlaying({ state, blocked, portrait, fullscreen, onShowControl
         </div>
       )}
 
-      {onShowControls && <ControlsButton onClick={onShowControls} compact />}
-      {fullscreen && <FullscreenButton fullscreen={fullscreen} compact />}
-      {/* Christmas: a countdown and parols fill the empty bottom of the panel. */}
-      {festive && <FestiveCountdown at={festiveAt} />}
+      {/* Everything at the bottom of the panel stays together, so the buttons sit right on top of the Christmas card
+          instead of floating in the middle of the free space. */}
+      <div className="mt-auto flex w-full flex-col items-center gap-[1cqh]">
+        {remote && <RemoteIcons remote={remote} />}
+        {fullscreen && <FullscreenButton fullscreen={fullscreen} compact />}
+        {/* Christmas: a countdown and parols fill the empty bottom of the panel. */}
+        {festive && <FestiveCountdown at={festiveAt} />}
+      </div>
     </aside>
   )
 }
@@ -939,6 +1022,9 @@ export function DisplayRoom({ session, armed, onArm, onEnd, local = false, activ
       window.removeEventListener('blur', onBlur)
     }
   }, [local, wakeRail])
+  // iPhones and iPads can't be asked to bring the rail back by touching the video (Android and desktop can, see
+  // above), so there the rail stays up for good: the icons are always on screen and nothing has to be found.
+  const railUp = railAwake || isAppleTouch()
 
   // On a computer or TV, any key (a remote's OK too) starts the show, as well as a click.
   useEffect(() => {
@@ -993,6 +1079,20 @@ export function DisplayRoom({ session, armed, onArm, onEnd, local = false, activ
   const scoringEnabled = state.data?.room.scoring_enabled !== false
   if (scoring && !scoringEnabled) setScoring(null)
   const [blocked, setBlocked] = useState(false)
+
+  // One-device mode with the side panel hidden: the first time the rail hides on this device, its handle says what
+  // it is for, then goes back to the plain grip. Counted only while the handle is really on screen.
+  const [railTip, setRailTip] = useState(() => !railTipSeen())
+  const handleUp =
+    local && armed && active && state.data?.room.show_side_strip === false && current !== null && !scoring && !railUp
+  useEffect(() => {
+    if (!handleUp || !railTip) return
+    const id = window.setTimeout(() => {
+      markRailTipSeen()
+      setRailTip(false)
+    }, RAIL_TIP_MS)
+    return () => window.clearTimeout(id)
+  }, [handleUp, railTip])
   const endScoring = useCallback(() => setScoring(null), [])
   const onFinished = (itemId: number) => {
     setFinishedId(itemId)
@@ -1077,6 +1177,22 @@ export function DisplayRoom({ session, armed, onArm, onEnd, local = false, activ
   const strip = state.data.room.show_side_strip
   // One phone is the remote too: with the strip hidden it still needs a way back, beside the video.
   const bar = local && !strip && onShowControls !== undefined
+  // One phone is the remote too: the same three buttons in the side panel and in the rail beside a full-screen video.
+  const remote: Remote | undefined =
+    onShowControls && current
+      ? {
+          paused: state.data.room.playback_status === 'paused',
+          onControls: onShowControls,
+          onPause: () =>
+            void setPaused(session.roomId, state.data.room.playback_status !== 'paused')
+              .then(() => queryClient.invalidateQueries({ queryKey }))
+              .catch(() => {}),
+          onSkip: () =>
+            void skipSong(session.roomId, current.id)
+              .then(() => queryClient.invalidateQueries({ queryKey }))
+              .catch(() => {}),
+        }
+      : undefined
   // Shrunk to the mini player over the host controls: just the video (the score still runs, it ends the song's turn).
   const mini = !active
 
@@ -1089,8 +1205,8 @@ export function DisplayRoom({ session, armed, onArm, onEnd, local = false, activ
           paused={state.data.room.playback_status === 'paused'}
           portrait={portrait}
           full={!strip}
-          bar={bar && railAwake}
-          handle={bar && !railAwake}
+          bar={bar && railUp}
+          handle={bar && !railUp}
           mini={mini}
           session={session}
           queryKey={queryKey}
@@ -1114,7 +1230,7 @@ export function DisplayRoom({ session, armed, onArm, onEnd, local = false, activ
             portrait={portrait}
             // One phone enters full screen from the mini player and leaves with "Back to controls".
             fullscreen={touch && !local ? fullscreen : null}
-            onShowControls={onShowControls}
+            remote={remote}
           />
         )
       ) : (
@@ -1123,39 +1239,41 @@ export function DisplayRoom({ session, armed, onArm, onEnd, local = false, activ
             state={state.data}
             onDisconnect={local ? undefined : disconnect}
             onShowControls={onShowControls}
+            portrait={portrait}
           />
         )
       )}
-      {bar && !mini && current && !scoring && onShowControls && (
+      {bar && !mini && current && !scoring && remote && (
         <RemoteRail
           portrait={portrait}
-          paused={state.data.room.playback_status === 'paused'}
-          awake={railAwake}
+          paused={remote.paused}
+          awake={railUp}
           onWake={wakeRail}
-          onControls={onShowControls}
-          onPause={() =>
-            void setPaused(session.roomId, state.data.room.playback_status !== 'paused')
-              .then(() => queryClient.invalidateQueries({ queryKey }))
-              .catch(() => {})
-          }
-          onSkip={() =>
-            void skipSong(session.roomId, current.id)
-              .then(() => queryClient.invalidateQueries({ queryKey }))
-              .catch(() => {})
-          }
+          onControls={remote.onControls}
+          onPause={remote.onPause}
+          onSkip={remote.onSkip}
         />
       )}
       {/* The rail is away. A touch on the video never reaches the page, and nothing may sit in front of the player
           to catch it, so a thin handle keeps the rail's edge, beside the video, to bring it back on any phone. */}
-      {bar && !mini && current && !scoring && !railAwake && (
+      {bar && !mini && current && !scoring && !railUp && (
         <button
           type="button"
           aria-label="Show the remote"
           onPointerDown={wakeRail}
-          className={`absolute flex items-center justify-center bg-screen ${
-            portrait ? 'inset-x-0 bottom-0 h-6' : 'inset-y-0 right-0 w-6'
+          className={`absolute flex items-center justify-center gap-3 bg-screen ${
+            portrait
+              ? 'inset-x-0 bottom-0 h-[calc(32px_+_env(safe-area-inset-bottom,0px))] flex-row pb-[env(safe-area-inset-bottom,0px)]'
+              : 'inset-y-0 right-0 w-[calc(32px_+_env(safe-area-inset-right,0px))] flex-col pr-[env(safe-area-inset-right,0px)]'
           }`}>
-          <span aria-hidden className={`rounded-full bg-white/30 ${portrait ? 'h-1 w-12' : 'h-12 w-1'}`} />
+          {/* The grip breathes for a couple of seconds as the rail goes, so the eye finds it. */}
+          <span aria-hidden className={`handle-grip rounded-full bg-white/40 ${portrait ? 'h-1.5 w-14' : 'h-14 w-1.5'}`} />
+          {railTip && (
+            <span
+              className={`text-[12px] font-semibold whitespace-nowrap text-ink/80 ${portrait ? '' : '[writing-mode:vertical-rl]'}`}>
+              Tap for controls
+            </span>
+          )}
         </button>
       )}
       {/* While a song plays the button lives in the info area: nothing may sit on the video. */}

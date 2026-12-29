@@ -76,7 +76,7 @@ export default function FestivePreviewPage() {
             blocked={false}
             portrait={false}
             fullscreen={null}
-            onShowControls={phone ? () => {} : undefined}
+            remote={phone ? { paused: false, onControls: () => {}, onPause: () => {}, onSkip: () => {} } : undefined}
             festiveAt={now}
           />
         </>

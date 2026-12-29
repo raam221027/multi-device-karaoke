@@ -158,18 +158,19 @@ export default function FestiveCountdown({ at }: { at?: Date }) {
   return (
     <section
       aria-label={clock.kind === 'countdown' ? `${clock.label.toLowerCase()} countdown` : 'Season greeting'}
-      className="festive-card relative mt-auto mb-[1cqh] flex w-[calc(100%-1.6cqw)] shrink-0 flex-col items-center gap-[1cqh] overflow-hidden rounded-[1.2cqw] border border-[#ffd45e]/20 bg-gradient-to-b from-[#1a2a21] to-[#0f1914] px-[1.2cqw] pt-[9.5cqh] pb-[1.6cqh] text-center">
-      {/* The decoration is dropped on a short screen (a phone held sideways), where the card has to fit; see index.css. */}
-      <div className="festive-decor contents">
+      className="festive-card relative mb-[1cqh] flex w-[calc(100%-1.6cqw)] shrink-0 flex-col items-center gap-[1cqh] overflow-hidden rounded-[1.2cqw] border border-[#ffd45e]/20 bg-gradient-to-b from-[#1a2a21] to-[#0f1914] px-[1.2cqw] pt-[9.5cqh] pb-[1.6cqh] text-center">
+      {/* On a short screen (a phone held sideways) the string of lights and the twinkles are dropped so the card fits,
+          but the lanterns stay; see index.css. */}
+      <div className="contents">
         {/* Lights along the top edge, with the parols hanging from them */}
-        <div className="pointer-events-none absolute inset-x-0 top-0">
+        <div className="festive-lights pointer-events-none absolute inset-x-0 top-0">
           <Lights viewW={200} count={6} swags={2} sag={7} />
         </div>
         {/* Parols hanging from the top edge of the card */}
         <Parol color="red" width="min(3cqw, 7cqh)" side="left" offset="6%" top="-0.5cqh" delay={0} />
         <Parol color="gold" width="min(2.4cqw, 5.6cqh)" side="left" offset="calc(50% - 1.2cqw)" top="-1.5cqh" delay={0.9} />
         <Parol color="green" width="min(3cqw, 7cqh)" side="right" offset="6%" top="-0.5cqh" delay={1.6} />
-        <p aria-hidden className="twinkle text-[length:max(10px,0.8cqw)] tracking-[0.5em] text-gold">
+        <p aria-hidden className="festive-twinkle twinkle text-[length:max(10px,0.8cqw)] tracking-[0.5em] text-gold">
           ✦ ★ ✦
         </p>
       </div>

@@ -83,18 +83,28 @@ export function PageHeading({
   title: ReactNode
   action?: ReactNode
 }) {
+  // With a label above the title, the action goes on the label's line (a capsule beside "HOST"), so the title keeps the
+  // whole width instead of wrapping into a narrow column beside it.
+  const actionOnLabelLine = !back && !!eyebrow && !!action
   return (
     <header className="flex flex-col gap-[9px]">
       {back ? (
         <Link to={back.to} state={back.state} className="w-fit text-[13px] font-bold text-accent uppercase">
           ← {back.label}
         </Link>
+      ) : actionOnLabelLine ? (
+        <div className="flex items-center justify-between gap-3">
+          <div className="min-w-0 flex-1">
+            <Eyebrow>{eyebrow}</Eyebrow>
+          </div>
+          {action}
+        </div>
       ) : (
         eyebrow && <Eyebrow>{eyebrow}</Eyebrow>
       )}
       <div className="flex items-center justify-between gap-3">
         <h1 className="min-w-0 flex-1 text-[29px] leading-[1.15] font-bold">{title}</h1>
-        {action}
+        {!actionOnLabelLine && action}
       </div>
     </header>
   )

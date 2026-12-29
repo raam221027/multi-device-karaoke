@@ -6,6 +6,7 @@ import ThemePicker from '../../components/ThemePicker'
 import ScreenCard from '../../components/ScreenCard'
 import { ButtonLink, ErrorText, Icon, PageHeading, Screen, SectionHeading, Toggle } from '../../components/ui'
 import { phones, plural } from '../../lib/format'
+import { isAppleTouch } from '../../lib/fullscreen'
 import { errorMessage, updateRoom } from '../../lib/rooms'
 import type { RoomSettings } from '../../lib/types'
 
@@ -124,8 +125,10 @@ export default function SettingsPage() {
             value.show_side_strip
               ? undefined
               : room.local_display
-                ? 'Hidden. Touch the thin handle beside the video to show a slim remote.'
-                : 'Hidden on the screen.'
+                ? isAppleTouch()
+                  ? 'Off. A small bar of buttons (room, pause, skip) stays beside the video.'
+                  : 'Off. A small bar of buttons (room, pause, skip) shows beside the video, then hides. Touch the video to bring it back.'
+                : 'Off. The video fills the whole screen. The singer and join code are hidden.'
           }
           checked={value.show_side_strip}
           onChange={(show) => change({ show_side_strip: show })}

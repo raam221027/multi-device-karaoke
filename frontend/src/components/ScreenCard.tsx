@@ -25,7 +25,7 @@ export default function ScreenCard({ showMove = true }: { showMove?: boolean }) 
           </span>
           <div className="flex min-w-0 flex-1 flex-col gap-0.5">
             <p className="truncate text-[15px] font-bold">This phone · Host and screen</p>
-            <p className="text-[13px] text-muted">Switch with the Controls | Screen pill.</p>
+            <p className="text-[13px] text-muted">Tap Screen, or the small video, to switch.</p>
           </div>
           <StatusPill tone="accent">Connected</StatusPill>
         </div>

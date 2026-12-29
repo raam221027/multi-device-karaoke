@@ -6,6 +6,9 @@ type WebkitDocument = Document & {
 }
 const webkitDoc = document as WebkitDocument
 
+/** iPhone or iPad (iPadOS reports itself as a Mac; only the touch screen gives it away). */
+export const isAppleTouch = () =>
+  /iPhone|iPod|iPad/.test(navigator.userAgent) || (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1)
 export const isTouchScreen = () => navigator.maxTouchPoints > 0 || window.matchMedia('(any-pointer: coarse)').matches
 export const fullscreenElement = () => document.fullscreenElement ?? webkitDoc.webkitFullscreenElement ?? null
 /** False on iPhones: their browsers never let a page go fullscreen. */

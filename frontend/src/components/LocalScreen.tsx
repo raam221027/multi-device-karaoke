@@ -11,7 +11,7 @@ const MINI_W = 148
 const MINI_H = Math.round((MINI_W * 9) / 16)
 const MINI_GAP = 12
 // Clears the bottom nav.
-const MINI_ABOVE_NAV = 96
+const MINI_ABOVE_NAV = 84
 
 const MOVE = 'left 300ms ease, top 300ms ease, width 300ms ease, height 300ms ease, border-radius 300ms ease'
 const noop = () => {}
@@ -136,18 +136,16 @@ export default function LocalScreen({ state }: { state: RoomState }) {
         )}
       </div>
 
-      {!showScreen && (
-        <div
-          role="group"
-          aria-label="This phone"
-          className="fixed top-[max(8px,env(safe-area-inset-top))] left-1/2 z-30 flex -translate-x-1/2 rounded-full bg-surface p-1 text-[14px] font-semibold ring-1 ring-line">
-          <span aria-current="true" className="rounded-full bg-accent px-4 py-1.5 text-accent-ink">
-            Controls
-          </span>
-          <button type="button" onClick={openScreen} className="rounded-full px-4 py-1.5 text-muted">
-            Screen
-          </button>
-        </div>
+      {/* No song, so no mini player: a button takes its place, in the same corner above the bottom nav, never over
+          the page's headings. (With a song, tapping the mini player opens the screen.) */}
+      {!showScreen && !miniShown && (
+        <button
+          type="button"
+          onClick={openScreen}
+          className="fixed right-3 bottom-[calc(84px_+_env(safe-area-inset-bottom,0px))] z-30 flex min-h-11 items-center gap-2 rounded-full bg-accent-soft px-5 text-[14px] font-bold text-accent shadow-lg ring-1 ring-accent/40 transition-transform active:scale-[0.97]">
+          <span aria-hidden>▶</span>
+          Screen
+        </button>
       )}
     </>
   )

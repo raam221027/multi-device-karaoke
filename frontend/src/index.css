@@ -394,7 +394,29 @@ body {
   }
 }
 
+/* The grip on the one-device remote's handle (pages/DisplayPage.tsx) breathes three times when the rail hides. */
+.handle-grip {
+  animation: handle-pulse 0.9s ease-in-out 3;
+}
+@keyframes handle-pulse {
+  0%,
+  100% {
+    opacity: 0.4;
+    transform: scale(1);
+  }
+  50% {
+    opacity: 1;
+    transform: scale(1.3);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .handle-grip {
+    animation: none;
+  }
+}
+
 /* Lite mode (lib/lite.ts), for weak devices such as low-end Android TVs: no looping decoration, no blurred glows. */
+html[data-lite] .handle-grip,
 html[data-lite] .bulb,
 html[data-lite] .twinkle,
 html[data-lite] .tick-pulse,
@@ -426,13 +448,15 @@ html[data-lite] .sheet::backdrop {
    touches the card's edges. */
 @container (max-height: 480px) {
   .festive-card {
-    padding: 8px 8px;
+    /* The top is left free for the lanterns hanging from the card's edge. */
+    padding: 54px 8px 8px;
     gap: 3px;
     margin-inline: 3px;
     width: auto;
     align-self: stretch;
   }
-  .festive-decor {
+  .festive-lights,
+  .festive-twinkle {
     display: none;
   }
   .festive-tiles {

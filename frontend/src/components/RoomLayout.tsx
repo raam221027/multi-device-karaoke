@@ -107,7 +107,8 @@ export default function RoomLayout({ role }: { role: 'host' | 'guest' }) {
   return (
     <RoomContext.Provider value={{ state, roomId: state.room.id, base, isHost }}>
       <UndoProvider roomId={state.room.id}>
-        <div className="mx-auto min-h-screen max-w-md pb-[96px] lg:max-w-2xl">
+        {/* One-device mode keeps the mini player or the Screen button in the bottom corner: leave room under the page. */}
+        <div className={`mx-auto min-h-screen max-w-md lg:max-w-2xl ${isHost && state.room.local_display ? 'pb-[180px]' : 'pb-[96px]'}`}>
           <Outlet />
         </div>
         <FirstSongPrompt />

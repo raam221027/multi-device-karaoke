@@ -16,12 +16,12 @@ export const CHANGELOG: ChangelogEntry[] = [
   {
     id: '2026-12-29',
     date: 'December 29, 2026',
-    title: 'No TV? Just your phone.',
-    teaser: 'New: use just your phone, no TV needed.',
+    title: 'Using only one phone? No problem.',
+    teaser: 'New: only one phone? No problem.',
     items: [
       {
-        title: 'Use just your phone (2 in 1)',
-        text: 'No TV or laptop? Choose “2 in 1” when you create a room. Your phone is the remote and the screen. You can switch to a TV any time.',
+        title: 'One phone is enough (2 in 1)',
+        text: 'No TV or laptop? Choose “2 in 1” when you create a room. Your phone is the remote and the screen, and friends can still join and add songs. You can switch to a TV any time.',
       },
       {
         title: 'Easier setup',

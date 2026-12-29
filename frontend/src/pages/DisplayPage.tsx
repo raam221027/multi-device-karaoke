@@ -529,9 +529,24 @@ export function Invitation({ state, onDisconnect, onShowControls, festiveAt, por
     : festive
       ? 'w-[17cqw] max-w-[36cqh]'
       : onShowControls
-        ? 'w-[min(34cqw,50cqh)]'
+        ? 'w-[min(34cqw,46cqh)]'
         : 'w-[min(34cqw,66cqh)]'
   const qr = <JoinCode state={state} size={qrSize} />
+  // The button sits under the QR code and is as wide as it (the code's white frame adds 2cqw), so the two line up
+  // and nothing touches the edge of the screen. It has the same look as the Screen button on the controls side.
+  const qrOuter = portrait
+    ? festive
+      ? 'w-[calc(min(52cqw,28cqh)+2cqw)]'
+      : 'w-[calc(min(64cqw,40cqh)+2cqw)]'
+    : 'self-stretch'
+  const back = onShowControls && (
+    <button
+      type="button"
+      onClick={onShowControls}
+      className={`flex min-h-11 shrink-0 items-center justify-center rounded-full bg-accent-soft px-5 text-[15px] font-bold text-accent shadow-lg ring-1 ring-accent/40 transition-transform active:scale-[0.97] ${qrOuter}`}>
+      Back to controls
+    </button>
+  )
 
   const head = (
     <>
@@ -540,7 +555,7 @@ export function Invitation({ state, onDisconnect, onShowControls, festiveAt, por
       </p>
       <p
         className={`${
-          portrait ? 'text-[length:max(28px,9cqw)]' : festive ? 'text-[length:max(26px,4.4cqw)]' : 'text-[length:max(32px,6cqw)]'
+          portrait ? 'text-[length:max(28px,9cqw)]' : festive ? 'text-[length:max(24px,min(4.4cqw,9cqh))]' : 'text-[length:max(32px,6cqw)]'
         } leading-[1.1]`}>
         The mic is for everyone.
       </p>
@@ -567,10 +582,10 @@ export function Invitation({ state, onDisconnect, onShowControls, festiveAt, por
     <main
       className={`relative flex h-full flex-col overflow-y-auto bg-screen ${
         portrait
-          ? 'items-center justify-center gap-[6cqw] px-[7cqw] pt-[8cqw] pb-[calc(88px_+_env(safe-area-inset-bottom,0px))] text-center'
+          ? 'items-center justify-center gap-[5cqw] px-[7cqw] pt-[7cqw] pb-[calc(5cqw_+_env(safe-area-inset-bottom,0px))] text-center'
           : festive
             ? // The festive screen leaves room at the top for the string of lights.
-              'justify-center px-[4cqw] pt-[8cqw] pb-[3cqw]'
+              'justify-center px-[4cqw] pt-[min(8cqw,12cqh)] pb-[1.5cqw]'
             : 'justify-center px-[6cqw] py-[4cqw]'
       }`}>
       {/* Not positioned: the festive lights and fireworks inside it are placed against the whole screen. */}
@@ -580,24 +595,20 @@ export function Invitation({ state, onDisconnect, onShowControls, festiveAt, por
           {qr}
           <div className="flex flex-col items-center gap-[2.5cqw]">{foot}</div>
           {festive && <FestiveIdle at={festiveAt} />}
+          {back}
         </>
       ) : (
         <div className="flex items-center gap-[4cqw]">
-          <div className={`flex min-w-0 flex-1 flex-col ${festive ? 'gap-[1.2cqw]' : 'gap-[2cqw]'}`}>
+          <div className={`flex min-w-0 flex-1 flex-col ${festive ? 'gap-[1cqw]' : 'gap-[2cqw]'}`}>
             {head}
             {foot}
             {festive && <FestiveIdle at={festiveAt} />}
           </div>
-          {qr}
+          <div className="flex shrink-0 flex-col gap-[1.6cqw]">
+            {qr}
+            {back}
+          </div>
         </div>
-      )}
-      {onShowControls && (
-        <button
-          type="button"
-          onClick={onShowControls}
-          className="fixed right-4 bottom-4 z-30 min-h-12 rounded-xl bg-accent px-5 text-[15px] font-bold text-accent-ink">
-          Back to controls
-        </button>
       )}
       {onDisconnect && (
         <button type="button" onClick={onDisconnect} className="fixed right-4 bottom-4 text-[14px] text-muted/60 hover:text-muted">

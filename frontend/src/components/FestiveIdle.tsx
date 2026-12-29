@@ -171,7 +171,7 @@ export default function FestiveIdle({ at }: { at?: Date }) {
           <div className="flex flex-col items-center">
             <span
               key={seconds}
-              className={`tick-beat text-[length:max(70px,11cqw)] leading-none font-extrabold tabular-nums ${lastTen ? 'text-gold' : 'text-ink'}`}>
+              className={`tick-beat text-[length:max(48px,min(11cqw,16cqh))] leading-none font-extrabold tabular-nums ${lastTen ? 'text-gold' : 'text-ink'}`}>
               {seconds}
             </span>
             <span className="mt-[1cqw] text-[length:max(11px,1.4cqw)] tracking-[0.3em] text-muted">SECONDS</span>
@@ -210,7 +210,7 @@ export default function FestiveIdle({ at }: { at?: Date }) {
       <Parol color="green" width="min(4cqw, 8cqh)" side="right" offset="68%" top="1.2cqh" delay={1.6} />
       <section
         aria-label={clock.kind === 'countdown' ? `${clock.label.toLowerCase()} countdown` : 'Season greeting'}
-        className="relative z-10 mt-[1.4cqw] flex flex-col items-center gap-[1.2cqw] self-stretch rounded-[2cqw] border border-[#ffd45e]/20 bg-gradient-to-b from-[#1a2a21] to-[#0f1914] px-[3cqw] py-[2.2cqw] text-center">
+        className="relative z-10 mt-[1.4cqw] flex flex-col items-center gap-[1.2cqw] self-stretch rounded-[2cqw] border border-[#ffd45e]/20 bg-gradient-to-b from-[#1a2a21] to-[#0f1914] px-[3cqw] py-[1.6cqw] text-center">
         {body}
       </section>
     </>

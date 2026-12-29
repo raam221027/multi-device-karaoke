@@ -68,11 +68,17 @@ class RoomPolicy
             && ($room->guests_can_skip || $item?->added_by_participant_id === $participant->id);
     }
 
-    /** Only the display reports what the player actually did. */
+    /** Only the display reports what the player actually did: a screen, or the host's own phone in one-device mode. */
     public function reportPlayback(Participant $participant, Room $room): bool
     {
         return $this->view($participant, $room)
-            && $participant->isDisplay()
+            && ($participant->isDisplay() || ($room->local_display && $participant->isHost()))
             && $participant->tokenCan(ParticipantRole::Display->value);
+    }
+
+    /** Turning one-device mode on or off is the host's call. */
+    public function toggleLocalDisplay(Participant $participant, Room $room): bool
+    {
+        return $this->manage($participant, $room);
     }
 }

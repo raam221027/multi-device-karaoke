@@ -81,18 +81,41 @@ class Participant extends Authenticatable
             ->exists();
     }
 
+    /**
+     * The role, plus the display ability for a host whose own phone is the
+     * screen (one-device mode).
+     *
+     * @return list<string>
+     */
+    public function tokenAbilities(): array
+    {
+        $abilities = [$this->role->value];
+
+        if ($this->isHost() && $this->room()->value('local_display')) {
+            $abilities[] = ParticipantRole::Display->value;
+        }
+
+        return $abilities;
+    }
+
+    /** Re-stamp existing tokens after the role, or one-device mode, changed. */
+    public function syncTokenAbilities(): void
+    {
+        $this->tokens()->update(['abilities' => json_encode($this->tokenAbilities())]);
+    }
+
     /** Change role in place: existing tokens keep working but carry the new ability. */
     public function assignRole(ParticipantRole $role): void
     {
         $this->update(['role' => $role]);
-        $this->tokens()->update(['abilities' => json_encode([$role->value])]);
+        $this->syncTokenAbilities();
     }
 
     public function issueToken(): string
     {
         return $this->createToken(
             "room:{$this->room_id}",
-            [$this->role->value],
+            $this->tokenAbilities(),
             now()->addHours(self::TOKEN_TTL_HOURS),
         )->plainTextToken;
     }

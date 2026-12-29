@@ -32,6 +32,7 @@ class Room extends Model
         'scoring_enabled',
         'scoring_volume',
         'theme',
+        'local_display',
         'current_queue_item_id',
         'playback_status',
         'paused_at',
@@ -49,6 +50,7 @@ class Room extends Model
         'scoring_enabled' => true,
         'scoring_volume' => 70,
         'theme' => 'midnight',
+        'local_display' => false,
         'playback_status' => 'playing',
         'paused_seconds' => 0,
         'version' => 0,
@@ -65,6 +67,7 @@ class Room extends Model
             'show_side_strip' => 'boolean',
             'scoring_enabled' => 'boolean',
             'scoring_volume' => 'integer',
+            'local_display' => 'boolean',
             'playback_status' => PlaybackStatus::class,
             'paused_at' => 'datetime',
             'paused_seconds' => 'integer',
@@ -139,6 +142,9 @@ class Room extends Model
      */
     public function retireDisplays(?Participant $except = null): void
     {
+        // A real screen is taking over, so the host's own phone stops being one.
+        $this->endLocalDisplay();
+
         $displays = $this->participants()
             ->where('role', ParticipantRole::Display)
             ->where('status', ParticipantStatus::Approved)
@@ -153,6 +159,37 @@ class Room extends Model
                 $display->assignRole(ParticipantRole::Guest);
             }
         }
+    }
+
+    /**
+     * One-device mode: the host's phone is the screen too. Its token carries
+     * both abilities, so it is still one participant. Call inside the
+     * change's transaction.
+     */
+    public function startLocalDisplay(): void
+    {
+        $this->retireDisplays();
+        $this->forceFill(['local_display' => true])->save();
+        $this->syncHostAbilities();
+    }
+
+    /** Back to a host phone that only controls. No-op when the mode is off. */
+    public function endLocalDisplay(): void
+    {
+        if (! $this->local_display) {
+            return;
+        }
+
+        $this->forceFill(['local_display' => false])->save();
+        $this->syncHostAbilities();
+    }
+
+    private function syncHostAbilities(): void
+    {
+        $this->participants()
+            ->where('role', ParticipantRole::Host)
+            ->get()
+            ->each(fn (Participant $host) => $host->syncTokenAbilities());
     }
 
     /** Revoke every device session in this room. */

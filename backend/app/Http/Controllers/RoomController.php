@@ -43,6 +43,7 @@ class RoomController extends Controller
                 'name' => mb_substr($name, 0, 27)."'s Videokehan",
                 // The host's own color choice becomes the room's theme.
                 ...($request->filled('theme') ? ['theme' => $request->string('theme')->value()] : []),
+                'local_display' => $request->boolean('local_display'),
             ]);
 
             $host = $room->participants()->create([
@@ -188,6 +189,28 @@ class RoomController extends Controller
         return response()->noContent();
     }
 
+    /**
+     * One-device mode on or off. On: the host's own phone is the screen too
+     * (same token, one more ability) and any other screen is retired. Off:
+     * back to a host phone that only controls.
+     */
+    public function localDisplay(Request $request, Room $room): Response
+    {
+        Gate::authorize('toggleLocalDisplay', $room);
+
+        $enabled = $request->validate(['enabled' => ['required', 'boolean']])['enabled'];
+
+        DB::transaction(function () use ($room, $enabled) {
+            $locked = Room::whereKey($room->id)->lockForUpdate()->firstOrFail();
+
+            $enabled ? $locked->startLocalDisplay() : $locked->endLocalDisplay();
+
+            $locked->bumpVersion();
+        });
+
+        return response()->noContent();
+    }
+
     /** Only one display at a time: retire the current one and create its replacement. */
     private function replaceDisplay(Room $room, ?string $device): Participant
     {
@@ -242,7 +265,7 @@ class RoomController extends Controller
                 'current' => $room->currentItem ? new QueueItemResource($room->currentItem) : null,
                 'upcoming' => QueueItemResource::collection($room->upcoming),
             ],
-            'display_connected' => $participants->contains(fn (Participant $p) => $p->isDisplay()),
+            'display_connected' => $room->local_display || $participants->contains(fn (Participant $p) => $p->isDisplay()),
             // Whole minutes since a host phone last checked in, so a screen can say the host is gone.
             'host_away_minutes' => $this->hostAwayMinutes($participants),
             // Lets clients compute elapsed song time without trusting their own clock.

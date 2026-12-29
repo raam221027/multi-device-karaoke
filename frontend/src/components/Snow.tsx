@@ -1,4 +1,5 @@
 import { useLocation } from 'react-router-dom'
+import { isLite } from '../lib/lite'
 import { useTheme } from '../lib/theme'
 
 const FLAKES = Array.from({ length: 34 }, (_, i) => ({
@@ -14,7 +15,7 @@ const FLAKES = Array.from({ length: 34 }, (_, i) => ({
 export default function Snow() {
   const theme = useTheme()
   const onScreen = useLocation().pathname.startsWith('/display')
-  if (theme !== 'pasko' || onScreen) return null
+  if (theme !== 'pasko' || onScreen || isLite()) return null
   return (
     <div aria-hidden className="pointer-events-none fixed inset-0 z-[5] overflow-hidden">
       {FLAKES.map((f, i) => (

@@ -120,7 +120,13 @@ export default function SettingsPage() {
         </p>
         <Permission
           title="Side panel"
-          detail={value.show_side_strip ? undefined : 'Hidden on the screen.'}
+          detail={
+            value.show_side_strip
+              ? undefined
+              : room.local_display
+                ? 'Hidden. Touch the thin handle beside the video to show a slim remote.'
+                : 'Hidden on the screen.'
+          }
           checked={value.show_side_strip}
           onChange={(show) => change({ show_side_strip: show })}
         />

@@ -22,8 +22,11 @@ function start(session: Session): Session {
   return session
 }
 
-export async function createRoom(displayName: string): Promise<Session> {
-  return start(await post<Session>('/rooms', { display_name: displayName, theme: currentTheme() }))
+/** `localDisplay`: the host's own phone is the screen too (one-device mode). */
+export async function createRoom(displayName: string, localDisplay = false): Promise<Session> {
+  return start(
+    await post<Session>('/rooms', { display_name: displayName, theme: currentTheme(), local_display: localDisplay }),
+  )
 }
 
 export async function joinRoom(code: string, displayName: string): Promise<Session> {
@@ -59,6 +62,11 @@ function send<T>(method: 'PATCH' | 'PUT' | 'DELETE', path: string, body?: unknow
 
 export async function updateRoom(roomId: number, settings: RoomSettings): Promise<void> {
   await send('PATCH', `/rooms/${roomId}`, settings)
+}
+
+/** One-device mode on or off. Turning it on retires any other screen. */
+export async function setLocalDisplay(roomId: number, enabled: boolean): Promise<void> {
+  await send('PUT', `/rooms/${roomId}/local-display`, { enabled })
 }
 
 export async function setCanAddSongs(roomId: number, participantId: number, canAddSongs: boolean): Promise<void> {

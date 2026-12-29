@@ -40,6 +40,12 @@ export default defineConfig({
     // Vercel sets VERCEL_ENV; staging (preview) and local builds keep the realtime console logs.
     __REALTIME_DEBUG__: JSON.stringify(process.env.VERCEL_ENV !== 'production'),
   },
+  build: {
+    // Older TV browsers (Android TV WebViews often lag several years behind Chrome) can't parse newer syntax such as
+    // `?.` and `??` (Chrome 80). Write the bundle in ES2019 so they can at least run it. This lowers syntax only:
+    // it doesn't add missing browser features or CSS support.
+    target: 'es2019',
+  },
   server: {
     host: true, // expose on the LAN so phones can connect
     proxy: {

@@ -396,13 +396,13 @@ export default function HomePage() {
   const festive = useTheme() === "pasko";
 
   const create = useMutation({
-    mutationFn: () => createRoom(name.trim()),
+    mutationFn: (localDisplay: boolean) => createRoom(name.trim(), localDisplay),
     onSuccess: (session) => navigate(`/host/${session.room.id}`),
   });
 
   function onCreate(e: FormEvent) {
     e.preventDefault();
-    create.mutate();
+    create.mutate(false);
   }
 
   function onJoin(e: FormEvent) {
@@ -487,6 +487,14 @@ export default function HomePage() {
               disabled={!name.trim() || create.isPending}
             >
               {create.isPending ? "Creating…" : "Create room"}
+            </Button>
+            <Button
+              type="button"
+              variant="secondary"
+              disabled={!name.trim() || create.isPending}
+              onClick={() => create.mutate(true)}
+            >
+              Just this phone: control and watch here
             </Button>
           </form>
         ) : (

@@ -1,32 +1,38 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { Analytics } from '@vercel/analytics/react'
-import { StrictMode } from 'react'
+import { StrictMode, Suspense } from 'react'
 import { createRoot } from 'react-dom/client'
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom'
 import RoomEndedModal from './components/RoomEndedModal.tsx'
-import RoomLayout from './components/RoomLayout.tsx'
 import Snow from './components/Snow.tsx'
+import { Loading } from './components/ui.tsx'
 import './index.css'
 import './lib/install.ts'
+import './lib/lite.ts'
 import './lib/theme.ts'
-import DisplayPage from './pages/DisplayPage.tsx'
 import HomePage from './pages/HomePage.tsx'
-import JoinPage from './pages/JoinPage.tsx'
-import PairPage from './pages/PairPage.tsx'
-import { PrivacyPage, TermsPage } from './pages/LegalPages.tsx'
-import ScanPage from './pages/ScanPage.tsx'
-import SupportPage from './pages/SupportPage.tsx'
-import ClosePage from './pages/host/ClosePage.tsx'
-import GuestsPage from './pages/host/GuestsPage.tsx'
-import BecomeScreenPage from './pages/host/BecomeScreenPage.tsx'
-import InvitePage from './pages/host/InvitePage.tsx'
-import MakeHostPage from './pages/host/MakeHostPage.tsx'
-import RemoveGuestPage from './pages/host/RemoveGuestPage.tsx'
-import SettingsPage from './pages/host/SettingsPage.tsx'
-import TvInvitePage from './pages/host/TvInvitePage.tsx'
-import LivePage from './pages/room/LivePage.tsx'
-import QueuePage from './pages/room/QueuePage.tsx'
-import SearchPage from './pages/room/SearchPage.tsx'
+import {
+  BecomeScreenPage,
+  ClosePage,
+  DisplayPage,
+  FestivePreviewPage,
+  GuestsPage,
+  InvitePage,
+  JoinPage,
+  LivePage,
+  MakeHostPage,
+  PairPage,
+  PrivacyPage,
+  QueuePage,
+  RemoveGuestPage,
+  RoomLayout,
+  ScanPage,
+  SearchPage,
+  SettingsPage,
+  SupportPage,
+  TermsPage,
+  TvInvitePage,
+} from './lazyPages.ts'
 
 const queryClient = new QueryClient()
 
@@ -48,6 +54,7 @@ createRoot(document.getElementById('root')!).render(
   <StrictMode>
     <QueryClientProvider client={queryClient}>
       <BrowserRouter>
+        <Suspense fallback={<Loading>Loading…</Loading>}>
         <Routes>
           <Route path="/" element={<HomePage />} />
           <Route path="/scan" element={<ScanPage />} />
@@ -69,11 +76,14 @@ createRoot(document.getElementById('root')!).render(
             <Route path="room" element={<Navigate to=".." replace />} />
           </Route>
           <Route path="/display" element={<DisplayPage />} />
+          {/* Development only: the idle screen with the Christmas clock set just before New Year. */}
+          {import.meta.env.DEV && <Route path="/festive-preview" element={<FestivePreviewPage />} />}
           {SHOW_SUPPORT && <Route path="/support" element={<SupportPage />} />}
           <Route path="/privacy" element={<PrivacyPage />} />
           <Route path="/terms" element={<TermsPage />} />
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>
+        </Suspense>
         <Snow />
         <RoomEndedModal />
         <Analytics />

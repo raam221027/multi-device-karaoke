@@ -394,7 +394,55 @@ body {
   }
 }
 
+/* Lite mode (lib/lite.ts), for weak devices such as low-end Android TVs: no looping decoration, no blurred glows. */
+html[data-lite] .bulb,
+html[data-lite] .twinkle,
+html[data-lite] .tick-pulse,
+html[data-lite] .parol-sway,
+html[data-lite] .parol-wedge,
+html[data-lite] .parol-ribbon,
+html[data-lite] .snowflake,
+html[data-lite] .nudge-x,
+html[data-lite] .nudge-left,
+html[data-lite] .nudge-up,
+html[data-lite] .score-confetti {
+  animation: none;
+}
+html[data-lite] .bulb {
+  opacity: 1;
+}
+html[data-lite] .parol-sway,
+html[data-lite] .parol-bright {
+  filter: none;
+}
+html[data-lite] .sheet::backdrop {
+  backdrop-filter: none;
+}
+
 /* The Christmas card in the TV's side panel (components/FestiveCountdown.tsx). */
+
+/* A short screen (a phone held sideways) has the singer, the next song and the controls button above the card:
+   drop the hanging decoration and show the countdown as two plain lines, with space around them so nothing
+   touches the card's edges. */
+@container (max-height: 480px) {
+  .festive-card {
+    padding: 8px 8px;
+    gap: 3px;
+    margin-inline: 3px;
+    width: auto;
+    align-self: stretch;
+  }
+  .festive-decor {
+    display: none;
+  }
+  .festive-tiles {
+    display: none;
+  }
+  .festive-line {
+    display: block;
+  }
+}
+
 .twinkle {
   animation: twinkle 1.8s ease-in-out infinite;
 }
@@ -453,12 +501,116 @@ body {
   }
   34% {
     opacity: 1;
-    transform: rotate(var(--a)) translateX(3.4cqw);
+    transform: rotate(var(--a)) translateX(var(--r, 3.4cqw));
   }
   52%,
   100% {
     opacity: 0;
-    transform: rotate(var(--a)) translateX(4cqw) translateY(0.7cqw);
+    transform: rotate(var(--a)) translateX(calc(var(--r, 3.4cqw) * 1.18)) translateY(var(--g, 0.7cqw));
+  }
+}
+/* The big New Year show on the idle screen (components/FestiveIdle.tsx): larger sparks that fly further. */
+/* Each spark is a streak, its head at the far end and a tail fading behind it, so it leaves a trail as it flies. */
+.fw-big .fw-particle {
+  --g: 2cqw;
+  width: 3cqw;
+  height: 0.42cqw;
+  min-width: 14px;
+  min-height: 3px;
+  margin: -0.21cqw 0 0 -3cqw;
+  border-radius: 999px;
+  background: linear-gradient(90deg, transparent, var(--fw));
+  box-shadow: none;
+  transform-origin: 100% 50%;
+  animation-name: fw-trail;
+  animation-duration: 3.6s;
+}
+.fw-big .fw-particle::after {
+  content: '';
+  position: absolute;
+  right: 0;
+  top: 50%;
+  width: 0.8cqw;
+  height: 0.8cqw;
+  min-width: 6px;
+  min-height: 6px;
+  margin-top: -0.4cqw;
+  border-radius: 50%;
+  background: #fff;
+  box-shadow: 0 0 1.2cqw var(--fw);
+}
+@keyframes fw-trail {
+  0% {
+    opacity: 0;
+    transform: rotate(var(--a)) translateX(0) scaleX(0.15);
+  }
+  8% {
+    opacity: 1;
+  }
+  36% {
+    opacity: 1;
+    transform: rotate(var(--a)) translateX(var(--r, 9cqw)) scaleX(1);
+  }
+  62% {
+    opacity: 0.55;
+    transform: rotate(var(--a)) translateX(calc(var(--r, 9cqw) * 1.1)) translateY(calc(var(--g) * 0.5)) scaleX(0.7);
+  }
+  100% {
+    opacity: 0;
+    transform: rotate(var(--a)) translateX(calc(var(--r, 9cqw) * 1.16)) translateY(var(--g)) scaleX(0.3);
+  }
+}
+/* The same burst scaled down for the small card in the side panel (components/FestiveCountdown.tsx). */
+.fw-card .fw-particle {
+  --g: 0.7cqw;
+  width: 1.5cqw;
+  height: 0.24cqw;
+  min-width: 9px;
+  min-height: 2px;
+  margin: -0.12cqw 0 0 -1.5cqw;
+  animation-duration: 3s;
+}
+.fw-card .fw-particle::after {
+  width: 0.5cqw;
+  height: 0.5cqw;
+  min-width: 4px;
+  min-height: 4px;
+  margin-top: -0.25cqw;
+  box-shadow: 0 0 0.7cqw var(--fw);
+}
+.fw-card .fw-flash {
+  width: 5cqw;
+  height: 5cqw;
+  min-width: 36px;
+  min-height: 36px;
+  margin: -2.5cqw 0 0 -2.5cqw;
+}
+/* The flash at the heart of a burst, the instant before the sparks fly out. */
+.fw-flash {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 11cqw;
+  height: 11cqw;
+  margin: -5.5cqw 0 0 -5.5cqw;
+  border-radius: 50%;
+  background: radial-gradient(circle, #fff 0%, var(--fw) 20%, transparent 62%);
+  opacity: 0;
+  animation: fw-flash 1s ease-out 1 both;
+  animation-delay: var(--d);
+}
+@keyframes fw-flash {
+  0% {
+    opacity: 0;
+    transform: scale(0.15);
+  }
+  10% {
+    opacity: 1;
+    transform: scale(0.9);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(1.6);
   }
 }
 @media (prefers-reduced-motion: reduce) {

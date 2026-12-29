@@ -65,6 +65,8 @@ class ParticipantController extends Controller
         DB::transaction(function () use ($room, $host, $participant) {
             Room::whereKey($room->id)->lockForUpdate()->firstOrFail();
 
+            // The new host's phone isn't the screen, so one-device mode ends first.
+            $room->endLocalDisplay();
             $host->assignRole(ParticipantRole::Guest);
             $participant->assignRole(ParticipantRole::Host);
 

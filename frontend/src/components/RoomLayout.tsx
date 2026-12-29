@@ -7,6 +7,7 @@ import { RoomContext } from '../lib/roomContext'
 import { useRoomState } from '../lib/useRoomState'
 import { UndoProvider } from './UndoToast'
 import FirstSongPrompt from './FirstSongPrompt'
+import LocalScreen from './LocalScreen'
 import { Icon, Loading } from './ui'
 import { useRoomTheme } from '../lib/theme'
 
@@ -110,6 +111,8 @@ export default function RoomLayout({ role }: { role: 'host' | 'guest' }) {
           <Outlet />
         </div>
         <FirstSongPrompt />
+        {/* One-device mode: this phone is the screen too. */}
+        {isHost && state.room.local_display && <LocalScreen state={state} />}
         <BottomNav base={base} tabs={isHost ? HOST_TABS : GUEST_TABS} />
       </UndoProvider>
     </RoomContext.Provider>

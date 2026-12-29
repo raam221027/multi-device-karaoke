@@ -58,6 +58,7 @@ Route::middleware('auth:sanctum')->group(function () {
         Route::post('/rooms/{room}/close', [RoomController::class, 'close']);
         Route::post('/rooms/{room}/pair-screen', [ScreenPairingController::class, 'claim'])->middleware('throttle:pair-claim');
         Route::post('/rooms/{room}/become-display', [RoomController::class, 'becomeDisplay']);
+        Route::put('/rooms/{room}/local-display', [RoomController::class, 'localDisplay']);
         Route::patch('/rooms/{room}', [RoomController::class, 'update']);
         Route::patch('/rooms/{room}/participants/{participant}', [ParticipantController::class, 'update']);
         Route::delete('/rooms/{room}/participants/{participant}', [ParticipantController::class, 'destroy']);

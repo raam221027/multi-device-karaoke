@@ -13,6 +13,8 @@ export type Room = {
   scoring_enabled: boolean
   scoring_volume: number
   theme: string
+  /** One-device mode: the host's own phone is the screen too. */
+  local_display: boolean
   playback_status: 'playing' | 'paused'
   paused_at: string | null
   paused_seconds: number

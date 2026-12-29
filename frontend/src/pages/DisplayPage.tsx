@@ -7,6 +7,7 @@ import CodeKeypad from '../components/CodeKeypad'
 import Padlock from '../components/Padlock'
 import PairScreenCard from '../components/PairScreenCard'
 import FestiveCountdown from '../components/FestiveCountdown'
+import FestiveIdle from '../components/FestiveIdle'
 import ScoringScreen from '../components/ScoringScreen'
 import YouTubePlayer from '../components/YouTubePlayer'
 import { Button, ButtonLink, ErrorText, Icon, Logo, TextInput } from '../components/ui'
@@ -29,10 +30,11 @@ import {
   type DisplaySession,
 } from '../lib/display'
 import { shortSongName } from '../lib/format'
+import { exitFullscreen, fillTouchScreen, fullscreenElement, fullscreenSupported, isTouchScreen } from '../lib/fullscreen'
 import { showIfRoomClosed } from '../lib/roomEnded'
 import { randomScore } from '../lib/score'
 import { unlockAudio } from '../lib/scoringAudio'
-import { errorMessage, getMe, normalizeCode } from '../lib/rooms'
+import { errorMessage, getMe, normalizeCode, setPaused, skipSong } from '../lib/rooms'
 import { joinUrl, publicHost } from '../lib/share'
 import { useDarkScreen, useRoomTheme, useTheme } from '../lib/theme'
 import type { QueueItem, RoomState } from '../lib/types'
@@ -42,42 +44,12 @@ import { useRoomChannel } from '../lib/useRoomChannel'
 const POLL_MS = 2000
 const LIVE_POLL_MS = 30_000
 
-// Safari on iPad (before 16.4) only has the webkit-prefixed fullscreen API.
-type WebkitDocument = Document & {
-  webkitFullscreenElement?: Element | null
-  webkitFullscreenEnabled?: boolean
-  webkitExitFullscreen?: () => void
-}
-const webkitDoc = document as WebkitDocument
-
-const isTouchScreen = () => navigator.maxTouchPoints > 0 || window.matchMedia('(any-pointer: coarse)').matches
 /** iPhone or iPad (iPadOS reports itself as a Mac; only the touch screen gives it away). */
 const isAppleTouch = () =>
   /iPhone|iPod|iPad/.test(navigator.userAgent) || (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1)
 /** Opened from a Home Screen icon: already full screen, with no browser bars. */
 const isStandalone = () =>
   window.matchMedia('(display-mode: standalone)').matches || (navigator as Navigator & { standalone?: boolean }).standalone === true
-const fullscreenElement = () => document.fullscreenElement ?? webkitDoc.webkitFullscreenElement ?? null
-/** False on iPhones: their browsers never let a page go fullscreen. */
-const fullscreenSupported = () => !!(document.fullscreenEnabled || webkitDoc.webkitFullscreenEnabled)
-
-/**
- * On a phone or tablet used as the screen, go fullscreen and sideways. Must run
- * inside a tap. Desktop browsers are left alone.
- */
-function fillTouchScreen() {
-  if (!isTouchScreen() || fullscreenElement()) return
-  const root = document.documentElement as HTMLElement & { webkitRequestFullscreen?: () => void }
-  const entered = root.requestFullscreen ? root.requestFullscreen() : Promise.resolve(root.webkitRequestFullscreen?.())
-  entered
-    .then(() => (screen.orientation as ScreenOrientation & { lock?: (o: string) => Promise<void> }).lock?.('landscape'))
-    .catch(() => {})
-}
-
-function exitFullscreen() {
-  if (document.exitFullscreen) void document.exitFullscreen().catch(() => {})
-  else webkitDoc.webkitExitFullscreen?.()
-}
 
 // How long the fullscreen toggle stays up after a tap.
 const TOGGLE_MS = 3000
@@ -530,15 +502,32 @@ function JoinCode({ state, size }: { state: RoomState; size: string }) {
 // A host phone that goes quiet this long is probably gone (a locked phone also stops checking in, so it's only a hint).
 const HOST_AWAY_MINUTES = 30
 
-function Invitation({ state, onDisconnect }: { state: RoomState; onDisconnect: () => void }) {
+export function Invitation({ state, onDisconnect, onShowControls, festiveAt }: {
+  state: RoomState
+  /** A screen of its own can let go of the room. */
+  onDisconnect?: () => void
+  /** One-device mode: the way back to the host controls. */
+  onShowControls?: () => void
+  /** Preview only: the time the Christmas card shows instead of the real clock. */
+  festiveAt?: Date
+}) {
   const { room } = state
   const hostGone = (state.host_away_minutes ?? 0) >= HOST_AWAY_MINUTES && state.queue.upcoming.length === 0
+  // Between songs there is no video to cover, so the Pasko theme gets the big countdown and the fireworks here.
+  const festive = useTheme() === 'pasko'
   return (
-    <main className="flex h-full flex-col justify-center overflow-y-auto bg-screen p-[6cqw]">
-      <div className="flex items-center gap-[6cqw]">
-        <div className="flex min-w-0 flex-1 flex-col gap-[2cqw]">
+    <main
+      className={`relative flex h-full flex-col justify-center overflow-y-auto bg-screen ${
+        // The festive screen leaves room at the top for the string of lights.
+        festive ? 'px-[4cqw] pt-[8cqw] pb-[3cqw]' : 'p-[6cqw]'
+      }`}>
+      {/* Not positioned: the festive lights and fireworks inside it are placed against the whole screen. */}
+      <div className="flex items-center gap-[4cqw]">
+        <div className={`flex min-w-0 flex-1 flex-col ${festive ? 'gap-[1.2cqw]' : 'gap-[2cqw]'}`}>
           <p className="text-[length:max(22px,3cqw)] font-extrabold text-accent">Videokehan</p>
-          <p className="text-[length:max(32px,6cqw)] leading-[1.1]">The mic is for everyone.</p>
+          <p className={`${festive ? 'text-[length:max(26px,4.4cqw)]' : 'text-[length:max(32px,6cqw)]'} leading-[1.1]`}>
+            The mic is for everyone.
+          </p>
           <p className="text-[length:max(14px,2cqw)] text-muted">
             {publicHost()} · <span className="font-bold text-ink">{room.code}</span>
           </p>
@@ -549,12 +538,23 @@ function Invitation({ state, onDisconnect }: { state: RoomState; onDisconnect: (
                 ? 'Starting the next song…'
                 : 'Scan to join, then add a song.'}
           </p>
+          {festive && <FestiveIdle at={festiveAt} />}
         </div>
-        <JoinCode state={state} size="w-[28cqw] max-w-[60cqh]" />
+        <JoinCode state={state} size={festive ? 'w-[17cqw] max-w-[36cqh]' : 'w-[28cqw] max-w-[60cqh]'} />
       </div>
-      <button type="button" onClick={onDisconnect} className="fixed right-4 bottom-4 text-[14px] text-muted/60 hover:text-muted">
-        Disconnect this screen
-      </button>
+      {onShowControls && (
+        <button
+          type="button"
+          onClick={onShowControls}
+          className="fixed right-4 bottom-4 z-30 min-h-12 rounded-xl bg-accent px-5 text-[15px] font-bold text-accent-ink">
+          Back to controls
+        </button>
+      )}
+      {onDisconnect && (
+        <button type="button" onClick={onDisconnect} className="fixed right-4 bottom-4 text-[14px] text-muted/60 hover:text-muted">
+          Disconnect this screen
+        </button>
+      )}
     </main>
   )
 }
@@ -579,24 +579,57 @@ function useSwapNotice(current: QueueItem): boolean {
 // the video and the strip never overlap.
 const STRIP = 'w-[max(120px,12cqw)]'
 const BESIDE_STRIP = 'right-[max(120px,12cqw)]'
+// With the strip hidden in one-device mode: just room for the remote rail, never over the video.
+const BAR_BELOW = 'bottom-12'
+const BAR_BESIDE = 'right-14'
+// While the rail is away a thin handle keeps its edge: the one place a touch can bring it back without
+// anything in front of the player.
+const HANDLE_BELOW = 'bottom-6'
+const HANDLE_BESIDE = 'right-6'
+// How long the rail stays up after a touch.
+const RAIL_MS = 8000
 
 /** The video, one player for the whole session (see YouTubePlayer). Hidden between songs. */
-function VideoLayer({ song, playing, paused, portrait, full, session, onBlocked, onFinished }: {
+function VideoLayer({ song, playing, paused, portrait, full, bar, handle, mini, session, queryKey, onBlocked, onFinished }: {
   song: QueueItem
   playing: boolean
   paused: boolean
   portrait: boolean
   /** The host hid the strip: the video takes the whole screen. */
   full: boolean
+  /** One-device mode with the strip hidden: leave a slim bar free for the way back to the controls. */
+  bar: boolean
+  /** The rail is away: only its thin handle is left beside the video. */
+  handle: boolean
+  /** One-device mode shrunk to a mini player: the video is all there is, and it fills its 16:9 box. */
+  mini: boolean
   session: DisplaySession
+  /** The room state this screen reads, refreshed once a report lands. */
+  queryKey: readonly unknown[]
   onBlocked: (blocked: boolean) => void
   /** The song played to the end (not skipped, not failed). */
   onFinished: (itemId: number) => void
 }) {
   const queryClient = useQueryClient()
-  const area = full ? 'inset-0' : portrait ? 'inset-x-0 top-0 aspect-video' : `inset-y-0 left-0 ${BESIDE_STRIP}`
+  // The edges slide, so the video grows and shrinks smoothly when the rail comes and goes.
+  const slide = 'transition-[top,right,bottom,left] duration-300 ease-out'
+  const area = mini
+    ? 'inset-0'
+    : full
+      ? bar
+        ? portrait
+          ? `inset-x-0 top-0 ${BAR_BELOW}`
+          : `inset-y-0 left-0 ${BAR_BESIDE}`
+        : handle
+          ? portrait
+            ? `inset-x-0 top-0 ${HANDLE_BELOW}`
+            : `inset-y-0 left-0 ${HANDLE_BESIDE}`
+          : 'inset-0'
+      : portrait
+        ? 'inset-x-0 top-0 aspect-video'
+        : `inset-y-0 left-0 ${BESIDE_STRIP}`
   return (
-    <div className={`absolute ${area} bg-black ${playing ? '' : 'invisible'}`}>
+    <div className={`absolute ${area} ${slide} bg-black ${playing ? '' : 'invisible'}`}>
       {/* iPhones only play sound in the player someone tapped, and a PC tab in the background
           won't start a new player, so both keep one for the whole session. Android gets a
           fresh player per song: a reused one keeps YouTube's buttons over the next video
@@ -612,7 +645,7 @@ function VideoLayer({ song, playing, paused, portrait, full, session, onBlocked,
         onEnded={(id, reason, error) => {
           if (reason === 'ended') onFinished(id)
           void reportEnded(session, id, reason, error)
-            .then(() => queryClient.invalidateQueries({ queryKey: ['display', session.roomId, session.token] }))
+            .then(() => queryClient.invalidateQueries({ queryKey }))
             .catch(() => {})
         }}
         onBlocked={onBlocked}
@@ -640,12 +673,81 @@ function TapHint({ portrait }: { portrait: boolean }) {
   )
 }
 
-function NowPlaying({ state, blocked, portrait, fullscreen }: {
+/**
+ * One-device mode with the side panel hidden: a slim remote beside the video (never over it) with the way back
+ * to the controls, pause and skip. After a few seconds it fades away and the video grows to the full screen
+ * (see `railAwake` in DisplayRoom). A hidden rail has no buttons to hit, so a stray tap can't skip a song.
+ */
+function RemoteRail({ portrait, paused, awake, onWake, onControls, onPause, onSkip }: {
+  portrait: boolean
+  paused: boolean
+  /** The room owns this: the video grows to full screen while the rail is away. */
+  awake: boolean
+  onWake: () => void
+  onControls: () => void
+  onPause: () => void
+  onSkip: () => void
+}) {
+  // Every press shows the rail again for another stretch.
+  const act = (run: () => void) => () => {
+    onWake()
+    run()
+  }
+  const button = 'flex size-11 items-center justify-center rounded-xl bg-surface'
+
+  return (
+    <div
+      onPointerDown={onWake}
+      className={`absolute flex bg-screen transition-opacity duration-300 ${
+        awake ? 'opacity-100' : 'pointer-events-none opacity-0'
+      } ${
+        portrait ? 'inset-x-0 bottom-0 h-12 flex-row items-center justify-around px-3' : 'inset-y-0 right-0 w-14 flex-col items-center justify-around py-3'
+      }`}>
+      <button
+        type="button"
+        aria-label="Back to controls"
+        onClick={act(onControls)}
+        className="flex h-11 items-center justify-center gap-2 rounded-xl bg-accent px-3 text-[14px] font-bold text-accent-ink">
+        <Icon src={icons.navSliders} size={20} />
+        {portrait && 'Controls'}
+      </button>
+      <button type="button" aria-label={paused ? 'Resume' : 'Pause'} onClick={act(onPause)} className={button}>
+        <Icon src={paused ? icons.playSmall : icons.pauseSmall} size={20} />
+      </button>
+      <button type="button" aria-label="Skip this song" onClick={act(onSkip)} className={button}>
+        <Icon src={icons.skipForward} size={20} />
+      </button>
+    </div>
+  )
+}
+
+/** One-device mode: back to the host controls. Lives in the info area, never over the video. */
+function ControlsButton({ onClick, compact }: { onClick: () => void; compact?: boolean }) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      aria-label="Back to controls"
+      className={`flex w-full items-center justify-center gap-[0.5em] rounded-xl border border-accent/40 bg-accent-soft font-bold text-accent transition-transform active:scale-[0.97] ${
+        compact ? 'mt-auto min-h-9 px-2 text-[length:max(12px,0.95cqw)]' : 'min-h-11 px-4 text-[15px]'
+      }`}>
+      <span aria-hidden className="text-[1.15em] leading-none">←</span>
+      {/* The strip is narrow: the short name fits, and the arrow already says "back". */}
+      {compact ? 'Controls' : 'Back to controls'}
+    </button>
+  )
+}
+
+export function NowPlaying({ state, blocked, portrait, fullscreen, onShowControls, festiveAt }: {
   state: RoomState
   blocked: boolean
   portrait: boolean
   /** Phones and tablets only. */
   fullscreen: Fullscreen | null
+  /** One-device mode only. */
+  onShowControls?: () => void
+  /** Preview only: the time the Christmas card shows instead of the real clock. */
+  festiveAt?: Date
 }) {
   const current = state.queue.current!
   const next = state.queue.upcoming[0]
@@ -702,6 +804,7 @@ function NowPlaying({ state, blocked, portrait, fullscreen }: {
             )}
           </div>
         </div>
+        {onShowControls && <ControlsButton onClick={onShowControls} />}
         {fullscreen && <FullscreenButton fullscreen={fullscreen} />}
       </aside>
     )
@@ -759,23 +862,36 @@ function NowPlaying({ state, blocked, portrait, fullscreen }: {
         </div>
       )}
 
+      {onShowControls && <ControlsButton onClick={onShowControls} compact />}
       {fullscreen && <FullscreenButton fullscreen={fullscreen} compact />}
       {/* Christmas: a countdown and parols fill the empty bottom of the panel. */}
-      {festive && <FestiveCountdown />}
+      {festive && <FestiveCountdown at={festiveAt} />}
     </aside>
   )
 }
 
-function DisplayRoom({ session, armed, onArm, onEnd }: {
+/**
+ * `local`: one-device mode. This is the host's own phone, so the session is the
+ * host's token and the room layout above already owns the session's end and
+ * role changes. It reads the layout's room state instead of a second one, and
+ * `onShowControls` is the way back to the host controls. `active` is false
+ * while the screen is shrunk to a mini player, so its tap-to-reveal toggle stays quiet.
+ */
+export function DisplayRoom({ session, armed, onArm, onEnd, local = false, active = true, fullRequest = 0, onShowControls }: {
   session: DisplaySession
   armed: boolean
   onArm: () => void
   onEnd: (notice: string) => void
+  local?: boolean
+  active?: boolean
+  /** Counts taps that ask for the full screen (one-device mode). */
+  fullRequest?: number
+  onShowControls?: () => void
 }) {
   const queryClient = useQueryClient()
   // Keyed by token: a screen replaced earlier in this room leaves a cached
   // 401 behind, which would otherwise end the new connection straight away.
-  const queryKey = ['display', session.roomId, session.token]
+  const queryKey = local ? ['room', String(session.roomId), 'state'] : ['display', session.roomId, session.token]
   const live = useRoomChannel(session.roomId, session.token, (version) => {
     const cached = queryClient.getQueryData<RoomState>(queryKey)
     if (version !== undefined && cached && cached.room.version >= version) return
@@ -791,10 +907,38 @@ function DisplayRoom({ session, armed, onArm, onEnd }: {
     retry: (count, error) => !(error instanceof ApiError && error.status < 500) && count < 3,
     // A device keeps its token through role changes, so an answer cached from
     // an earlier stint as the screen ("you're a guest now") must never be reused.
-    gcTime: 0,
+    // (The room layout shares this query in one-device mode, so it keeps its default.)
+    gcTime: local ? undefined : 0,
   })
 
   useWakeLock(armed)
+
+  // One-device mode with the side panel hidden: the remote rail shows for a while after a touch, then the video
+  // takes the whole screen.
+  const [railAwake, setRailAwake] = useState(true)
+  const railTimer = useRef<number | undefined>(undefined)
+  const wakeRail = useCallback(() => {
+    setRailAwake(true)
+    clearTimeout(railTimer.current)
+    railTimer.current = window.setTimeout(() => setRailAwake(false), RAIL_MS)
+  }, [])
+  useEffect(() => {
+    railTimer.current = window.setTimeout(() => setRailAwake(false), RAIL_MS)
+    // A touch inside the YouTube player never reaches the page, but where the player takes focus the page's
+    // window loses it (desktop and Android). Treat that as a tap. It gives the focus back so the next tap counts.
+    const onBlur = () =>
+      window.setTimeout(() => {
+        if (document.activeElement instanceof HTMLIFrameElement) {
+          document.activeElement.blur()
+          wakeRail()
+        }
+      }, 0)
+    if (local) window.addEventListener('blur', onBlur)
+    return () => {
+      clearTimeout(railTimer.current)
+      window.removeEventListener('blur', onBlur)
+    }
+  }, [local, wakeRail])
 
   // On a computer or TV, any key (a remote's OK too) starts the show, as well as a click.
   useEffect(() => {
@@ -808,8 +952,8 @@ function DisplayRoom({ session, armed, onArm, onEnd }: {
   }, [armed, onArm])
 
   // Only a fresh answer may end or redirect the screen, never a cached one.
-  const fresh = state.isFetchedAfterMount
-  const gone = fresh && state.error instanceof ApiError && [401, 403, 404].includes(state.error.status)
+  const fresh = local || state.isFetchedAfterMount
+  const gone = !local && fresh && state.error instanceof ApiError && [401, 403, 404].includes(state.error.status)
   useEffect(() => {
     if (!gone) return
     void showIfRoomClosed(session.roomId, 'screen')
@@ -821,7 +965,7 @@ function DisplayRoom({ session, armed, onArm, onEnd }: {
   // The host handed this screen the host role (a swap): same token, now a phone.
   const navigate = useNavigate()
   const role = state.data?.me.role
-  const becamePhone = fresh && role !== undefined && role !== 'display'
+  const becamePhone = !local && fresh && role !== undefined && role !== 'display'
   useEffect(() => {
     if (!becamePhone) return
     displayBecomesPhone(session)
@@ -858,13 +1002,27 @@ function DisplayRoom({ session, armed, onArm, onEnd }: {
   // iPhone Home Screen mode can't go fullscreen for real, so the toggle turns the stage instead.
   const [sideways, setSideways] = useState(readSideways)
   const canTurn = isStandalone() && !fullscreenSupported()
+
+  // One-device mode. Tapping the mini player (a new `fullRequest`) opens the screen full screen: where a page can go
+  // fullscreen the tap already did (see LocalScreen); on an iPhone Home Screen app, turn the stage sideways instead.
+  const [seenRequest, setSeenRequest] = useState(fullRequest)
+  if (fullRequest !== seenRequest) {
+    setSeenRequest(fullRequest)
+    if (local && canTurn) {
+      saveSideways(true)
+      setSideways(true)
+    }
+  }
+  // Shrunk to the mini player over the controls the stage is upright, whatever was chosen.
+  const turned = canTurn && sideways && (active || !local)
+
   // A phone held upright (and not turned by sideways mode) stacks the info under the video.
-  const portrait = useMediaQuery('(orientation: portrait)') && !(canTurn && sideways)
+  const portrait = useMediaQuery('(orientation: portrait)') && !turned
   const toggleSideways = () => {
     saveSideways(!sideways)
     setSideways(!sideways)
   }
-  const fullscreen = useFullscreen(canTurn ? { on: sideways, toggle: toggleSideways } : undefined)
+  const fullscreen = useFullscreen(canTurn ? { on: turned, toggle: toggleSideways } : undefined)
   const touch = isTouchScreen()
 
   const disconnect = () => {
@@ -877,8 +1035,8 @@ function DisplayRoom({ session, armed, onArm, onEnd }: {
     return (
       <main className="flex min-h-screen flex-col items-center justify-center gap-4 bg-screen p-6 text-center">
         <p className="text-muted">{state.isError ? 'Can’t reach the room. Trying again…' : 'Connecting…'}</p>
-        <button type="button" onClick={disconnect} className="h-11 px-4 text-[14px] text-accent">
-          Disconnect this screen
+        <button type="button" onClick={local ? onShowControls : disconnect} className="h-11 px-4 text-[14px] text-accent">
+          {local ? 'Back to controls' : 'Disconnect this screen'}
         </button>
       </main>
     )
@@ -888,12 +1046,13 @@ function DisplayRoom({ session, armed, onArm, onEnd }: {
   if (!armed) {
     const touch = isTouchScreen()
     return (
-      <Stage sideways={canTurn && sideways}>
+      <Stage sideways={turned}>
         <button
           type="button"
           autoFocus
           onClick={() => {
-            fillTouchScreen()
+            // A phone that is also the remote stays upright: no forced landscape.
+            if (!local) fillTouchScreen()
             unlockAudio()
             onArm()
           }}
@@ -916,9 +1075,13 @@ function DisplayRoom({ session, armed, onArm, onEnd }: {
   // With the strip hidden, nothing shows during a song: not even the full
   // screen button, which may not sit on the video. It's back between songs.
   const strip = state.data.room.show_side_strip
+  // One phone is the remote too: with the strip hidden it still needs a way back, beside the video.
+  const bar = local && !strip && onShowControls !== undefined
+  // Shrunk to the mini player over the host controls: just the video (the score still runs, it ends the song's turn).
+  const mini = !active
 
   return (
-    <Stage sideways={canTurn && sideways}>
+    <Stage sideways={turned}>
       {song && (
         <VideoLayer
           song={song}
@@ -926,7 +1089,11 @@ function DisplayRoom({ session, armed, onArm, onEnd }: {
           paused={state.data.room.playback_status === 'paused'}
           portrait={portrait}
           full={!strip}
+          bar={bar && railAwake}
+          handle={bar && !railAwake}
+          mini={mini}
           session={session}
+          queryKey={queryKey}
           onBlocked={setBlocked}
           onFinished={onFinished}
         />
@@ -939,14 +1106,60 @@ function DisplayRoom({ session, armed, onArm, onEnd }: {
           onDone={endScoring}
         />
       ) : current ? (
-        strip && (
-          <NowPlaying state={state.data} blocked={blocked} portrait={portrait} fullscreen={touch ? fullscreen : null} />
+        strip &&
+        !mini && (
+          <NowPlaying
+            state={state.data}
+            blocked={blocked}
+            portrait={portrait}
+            // One phone enters full screen from the mini player and leaves with "Back to controls".
+            fullscreen={touch && !local ? fullscreen : null}
+            onShowControls={onShowControls}
+          />
         )
       ) : (
-        <Invitation state={state.data} onDisconnect={disconnect} />
+        !mini && (
+          <Invitation
+            state={state.data}
+            onDisconnect={local ? undefined : disconnect}
+            onShowControls={onShowControls}
+          />
+        )
+      )}
+      {bar && !mini && current && !scoring && onShowControls && (
+        <RemoteRail
+          portrait={portrait}
+          paused={state.data.room.playback_status === 'paused'}
+          awake={railAwake}
+          onWake={wakeRail}
+          onControls={onShowControls}
+          onPause={() =>
+            void setPaused(session.roomId, state.data.room.playback_status !== 'paused')
+              .then(() => queryClient.invalidateQueries({ queryKey }))
+              .catch(() => {})
+          }
+          onSkip={() =>
+            void skipSong(session.roomId, current.id)
+              .then(() => queryClient.invalidateQueries({ queryKey }))
+              .catch(() => {})
+          }
+        />
+      )}
+      {/* The rail is away. A touch on the video never reaches the page, and nothing may sit in front of the player
+          to catch it, so a thin handle keeps the rail's edge, beside the video, to bring it back on any phone. */}
+      {bar && !mini && current && !scoring && !railAwake && (
+        <button
+          type="button"
+          aria-label="Show the remote"
+          onPointerDown={wakeRail}
+          className={`absolute flex items-center justify-center bg-screen ${
+            portrait ? 'inset-x-0 bottom-0 h-6' : 'inset-y-0 right-0 w-6'
+          }`}>
+          <span aria-hidden className={`rounded-full bg-white/30 ${portrait ? 'h-1 w-12' : 'h-12 w-1'}`} />
+        </button>
       )}
       {/* While a song plays the button lives in the info area: nothing may sit on the video. */}
-      {touch && !current && !scoring && <FullscreenToggle fullscreen={fullscreen} />}
+      {active && touch && !local && !current && !scoring && <FullscreenToggle fullscreen={fullscreen} />}
     </Stage>
   )
 }

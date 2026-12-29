@@ -1,0 +1,132 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Videokehan TV check</title>
+<style>
+  body { margin: 0; padding: 24px; background: #0b0d0c; color: #f3f1ea; font: 20px/1.4 Arial, Helvetica, sans-serif; }
+  h1 { margin: 0 0 6px; font-size: 30px; color: #ffd45e; }
+  p { margin: 0 0 14px; color: #b9bdb6; }
+  table { border-collapse: collapse; width: 100%; max-width: 980px; }
+  td { padding: 6px 10px; border-bottom: 1px solid #222826; vertical-align: top; }
+  td.k { color: #b9bdb6; width: 46%; }
+  .ok { color: #52d68f; font-weight: bold; }
+  .no { color: #ff6b78; font-weight: bold; }
+  .wait { color: #ffd45e; }
+  h2 { margin: 22px 0 6px; font-size: 22px; }
+  pre { background: #151a18; padding: 12px; max-width: 980px; white-space: pre-wrap; word-break: break-all; font-size: 16px; }
+</style>
+</head>
+<body>
+<h1>Videokehan TV check</h1>
+<p>Open this page on the TV's browser and send a photo or screenshot of it. It takes a few seconds to finish.</p>
+<div id="out"></div>
+<h2>Copy of the results</h2>
+<pre id="text">Checking…</pre>
+<script>
+(function () {
+  var rows = [];
+  var report = [];
+
+  function esc(s) { return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;'); }
+  function section(title) { rows.push({ title: title }); report.push('', '== ' + title); }
+  function add(key, value, state) { rows.push({ key: key, value: value, state: state }); report.push(key + ': ' + value + (state ? ' [' + state + ']' : '')); }
+  function test(key, fn) {
+    var result;
+    try { result = !!fn(); } catch (e) { result = false; }
+    add(key, result ? 'OK' : 'MISSING', result ? 'ok' : 'no');
+    return result;
+  }
+  function css(prop, value) { return !!(window.CSS && CSS.supports && CSS.supports(prop, value)); }
+  function js(code) { return new Function('return (' + code + ')')(); }
+
+  var ua = navigator.userAgent || '';
+  var chrome = /Chrome\/(\d+)/.exec(ua);
+  section('This device');
+  add('Browser (user agent)', ua);
+  add('Chrome / WebView version', chrome ? chrome[1] : 'not Chrome-based', chrome && Number(chrome[1]) < 99 ? 'no' : chrome ? 'ok' : '');
+  add('Screen', screen.width + ' x ' + screen.height + ' (page ' + window.innerWidth + ' x ' + window.innerHeight + ', ratio ' + window.devicePixelRatio + ')');
+  add('Memory (GB, if reported)', navigator.deviceMemory === undefined ? 'not reported' : navigator.deviceMemory);
+  add('CPU cores (if reported)', navigator.hardwareConcurrency === undefined ? 'not reported' : navigator.hardwareConcurrency);
+
+  section('Can it run the app at all?');
+  test('JavaScript modules (the app is built from them)', function () { return 'noModule' in HTMLScriptElement.prototype; });
+  test('Optional chaining ?. (Chrome 80)', function () { return js('({a:1})?.a === 1'); });
+  test('Nullish ?? (Chrome 80)', function () { return js('(null ?? 2) === 2'); });
+  test('fetch', function () { return window.fetch; });
+  test('Promise.allSettled', function () { return Promise.allSettled; });
+  test('WebSocket', function () { return window.WebSocket; });
+  test('localStorage', function () { localStorage.setItem('t', '1'); localStorage.removeItem('t'); return true; });
+  test('ResizeObserver', function () { return window.ResizeObserver; });
+  test('IntersectionObserver', function () { return window.IntersectionObserver; });
+  test('URLSearchParams', function () { return window.URLSearchParams; });
+
+  section('Can it draw the app? (styles)');
+  test('Cascade layers @layer (Chrome 99): without this the app has no styling', function () {
+    var s = document.createElement('style');
+    s.appendChild(document.createTextNode('@layer a{}'));
+    document.head.appendChild(s);
+    var ok = !!(s.sheet && s.sheet.cssRules.length === 1 && String(s.sheet.cssRules[0].cssText).indexOf('@layer') === 0);
+    document.head.removeChild(s);
+    return ok;
+  });
+  test('Container size units cqw / cqh (Chrome 105): the TV screen is laid out with them', function () { return css('width', '1cqw'); });
+  test('@property', function () { return window.CSS && CSS.registerProperty; });
+  test('color-mix()', function () { return css('color', 'color-mix(in srgb, red, blue)'); });
+  test('oklch()', function () { return css('color', 'oklch(0.5 0.1 100)'); });
+  test('max()', function () { return css('width', 'max(1px, 2px)'); });
+  test('dvh units', function () { return css('height', '1dvh'); });
+  test('aspect-ratio', function () { return css('aspect-ratio', '16 / 9'); });
+  test(':is()', function () { return window.CSS && CSS.supports && CSS.supports('selector(:is(a))'); });
+
+  section('Video');
+  test('Fullscreen', function () { return document.fullscreenEnabled || document.webkitFullscreenEnabled; });
+  test('Screen wake lock (keeps the TV awake)', function () { return navigator.wakeLock; });
+
+  section('Network');
+  var net = { api: null, yt: null };
+  add('API (this site /api/health)', 'checking…', 'wait');
+  var apiIndex = rows.length - 1;
+  add('YouTube player script', 'checking…', 'wait');
+  var ytIndex = rows.length - 1;
+
+  function setRow(index, value, state, reportLine) {
+    rows[index].value = value; rows[index].state = state;
+    report.push(reportLine + ': ' + value + ' [' + state + ']');
+    render();
+  }
+
+  function render() {
+    var html = '<table>';
+    for (var i = 0; i < rows.length; i++) {
+      var r = rows[i];
+      if (r.title) { html += '<tr><td colspan="2"><h2>' + esc(r.title) + '</h2></td></tr>'; continue; }
+      html += '<tr><td class="k">' + esc(r.key) + '</td><td class="' + (r.state || '') + '">' + esc(r.value) + '</td></tr>';
+    }
+    document.getElementById('out').innerHTML = html + '</table>';
+    document.getElementById('text').textContent = 'Videokehan TV check ' + new Date().toISOString() + report.join('\n');
+  }
+
+  render();
+
+  try {
+    var x = new XMLHttpRequest();
+    x.open('GET', '/api/health');
+    x.timeout = 8000;
+    x.onload = function () { setRow(apiIndex, x.status === 200 ? 'OK (' + x.status + ')' : 'status ' + x.status, x.status === 200 ? 'ok' : 'no', 'API'); };
+    x.onerror = x.ontimeout = function () { setRow(apiIndex, 'could not reach the server', 'no', 'API'); };
+    x.send();
+  } catch (e) { setRow(apiIndex, 'error ' + e, 'no', 'API'); }
+
+  var script = document.createElement('script');
+  var done = false;
+  script.src = 'https://www.youtube.com/iframe_api';
+  script.onload = function () { if (!done) { done = true; setRow(ytIndex, 'OK', 'ok', 'YouTube'); } };
+  script.onerror = function () { if (!done) { done = true; setRow(ytIndex, 'blocked or unreachable', 'no', 'YouTube'); } };
+  document.head.appendChild(script);
+  setTimeout(function () { if (!done) { done = true; setRow(ytIndex, 'timed out', 'no', 'YouTube'); } }, 9000);
+})();
+</script>
+</body>
+</html>

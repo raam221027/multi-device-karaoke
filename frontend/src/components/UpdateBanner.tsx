@@ -1,8 +1,11 @@
 import { useEffect, useState } from 'react'
 import { useLocation } from 'react-router-dom'
+import { GUARD_EVENT } from './ChunkErrorBoundary'
 import { Button } from './ui'
 
 const CHECK_EVERY_MS = 10 * 60_000
+/** After "Not now", ask again this much later. */
+const REMIND_MS = 15 * 60_000
 
 /** True when a newer build than the one running has been published. */
 function useNewVersion(): boolean {
@@ -40,13 +43,27 @@ function useNewVersion(): boolean {
  */
 export default function UpdateBanner() {
   const found = useNewVersion()
+  // "Not now" is for now only: it comes back later, once the song is surely over.
   const [later, setLater] = useState(false)
+  useEffect(() => {
+    if (!later) return
+    const id = window.setTimeout(() => setLater(false), REMIND_MS)
+    return () => window.clearTimeout(id)
+  }, [later])
   const { pathname } = useLocation()
+  // A page that could not be shown already tells the person about the new version: no second notice on top of it.
+  const [guarded, setGuarded] = useState<string | null>(null)
+  useEffect(() => {
+    const on = () => setGuarded(window.location.pathname)
+    window.addEventListener(GUARD_EVENT, on)
+    return () => window.removeEventListener(GUARD_EVENT, on)
+  }, [])
+  const pageMessage = guarded === pathname
   const onScreen = pathname.startsWith('/display') || pathname.startsWith('/screen')
 
-  if (!found || later || onScreen) return null
+  if (!found || later || onScreen || pageMessage) return null
   return (
-    <div role="status" className="fixed inset-x-3 bottom-[calc(env(safe-area-inset-bottom)+92px)] z-50 mx-auto flex max-w-md items-center gap-3 rounded-2xl border border-accent/60 bg-surface p-3 shadow-lg">
+    <div role="status" className="fixed inset-x-3 top-[max(12px,env(safe-area-inset-top))] z-50 mx-auto flex max-w-md items-center gap-3 rounded-2xl border border-accent/60 bg-surface p-3 shadow-lg">
       <p className="flex-1 text-[14px] leading-[1.35]">
         <strong className="block text-[15px]">A new version is ready</strong>
         Refresh to get the latest. Your room stays open.

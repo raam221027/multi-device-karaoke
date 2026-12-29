@@ -5,6 +5,7 @@ import { setToken } from '../lib/api'
 import { phoneBecomesDisplay } from '../lib/display'
 import { RoomContext } from '../lib/roomContext'
 import { useRoomState } from '../lib/useRoomState'
+import ChunkErrorBoundary from './ChunkErrorBoundary'
 import ConnectionStrip from './ConnectionStrip'
 import ScreenTookOver from './ScreenTookOver'
 import { UndoProvider } from './UndoToast'
@@ -84,6 +85,7 @@ function BecomeDisplay({ roomId }: { roomId: number }) {
  */
 export default function RoomLayout({ role }: { role: 'host' | 'guest' }) {
   const { roomId } = useParams()
+  const { pathname } = useLocation()
   const query = useRoomState(roomId)
   useRoomTheme(query.data?.room.theme)
 
@@ -113,7 +115,9 @@ export default function RoomLayout({ role }: { role: 'host' | 'guest' }) {
         {isHost && <ScreenTookOver state={state} />}
         {/* One-device mode keeps the mini player or the Screen button in the bottom corner: leave room under the page. */}
         <main className={`mx-auto min-h-screen max-w-md lg:max-w-2xl ${isHost && state.room.local_display ? 'pb-[180px]' : 'pb-[96px]'}`}>
-          <Outlet />
+          <ChunkErrorBoundary resetKey={pathname}>
+            <Outlet />
+          </ChunkErrorBoundary>
         </main>
         <FirstSongPrompt />
         {/* One-device mode: this phone is the screen too. */}

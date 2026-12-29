@@ -3,6 +3,7 @@ import { Analytics } from '@vercel/analytics/react'
 import { StrictMode, Suspense } from 'react'
 import { createRoot } from 'react-dom/client'
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom'
+import { RouteGuard } from './components/ChunkErrorBoundary.tsx'
 import RoomEndedModal from './components/RoomEndedModal.tsx'
 import ScrollToTop from './components/ScrollToTop.tsx'
 import Snow from './components/Snow.tsx'
@@ -60,6 +61,7 @@ createRoot(document.getElementById('root')!).render(
         <ScrollToTop />
         <UpdateBanner />
         <Suspense fallback={<Loading>Loading…</Loading>}>
+        <RouteGuard>
         <Routes>
           <Route path="/" element={<HomePage />} />
           <Route path="/scan" element={<ScanPage />} />
@@ -91,6 +93,7 @@ createRoot(document.getElementById('root')!).render(
           <Route path="/terms" element={<TermsPage />} />
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>
+        </RouteGuard>
         </Suspense>
         <Snow />
         <RoomEndedModal />

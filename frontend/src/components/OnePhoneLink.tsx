@@ -18,7 +18,7 @@ export default function OnePhoneLink({ onDone, className = '' }: { onDone?: () =
         disabled={both.isPending}
         onClick={() => both.mutate(true, { onSuccess: onDone })}
         className="min-h-11 px-3 text-[14px] text-muted underline decoration-muted/40 underline-offset-4 hover:text-ink">
-        {both.isPending ? 'Setting up…' : 'No TV? Use just this phone (2 in 1).'}
+        {both.isPending ? 'Setting up…' : 'No TV? Use just this phone.'}
       </button>
       <ErrorText>{both.isError && errorMessage(both.error)}</ErrorText>
     </div>

@@ -123,7 +123,7 @@ export const Root: React.FC = () => (
     <Composition id="FullV4Portrait" component={FullV4} durationInFrames={FULL_V4_FRAMES} fps={FPS} width={1080} height={1920} />
     <Composition id="FullV4Christmas" component={FullV4Christmas} durationInFrames={FULL_V4_FRAMES} fps={FPS} width={W} height={H} />
     <Composition id="FullV4ChristmasPortrait" component={FullV4Christmas} durationInFrames={FULL_V4_FRAMES} fps={FPS} width={1080} height={1920} />
-    {/* A short clip for the 2 in 1 mode: no TV, just a phone. */}
+    {/* A short clip for the just-this-phone mode: no TV, just a phone. */}
     <Composition id="TwoInOne" component={TwoInOneClip} durationInFrames={TWO_IN_ONE_FRAMES} fps={FPS} width={W} height={H} />
     <Composition id="TwoInOnePortrait" component={TwoInOneClip} durationInFrames={TWO_IN_ONE_FRAMES} fps={FPS} width={1080} height={1920} />
     <Composition id="OgCard" component={OgCard} durationInFrames={1} fps={FPS} width={1200} height={630} />

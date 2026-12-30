@@ -43,7 +43,7 @@ function Card({ selected, title, tag, pictures, detail, onSelect }: { selected: 
 
 /**
  * Step 2 of creating a room: how many devices will you use? Two (this one is the remote, a TV or another device is the
- * screen), or one doing both (2 in 1). Nothing is ticked at first, so the choice is always deliberate: the Create
+ * screen), or one doing both (just this phone). Nothing is ticked at first, so the choice is always deliberate: the Create
  * button waits for it. `noun` is what this device is called ("phone", "tablet", "PC").
  */
 export default function SetupChoice({ value, onChange, noun, status }: { value: Setup | null; onChange: (setup: Setup) => void; noun: string; status: StepStatus }) {
@@ -62,10 +62,10 @@ export default function SetupChoice({ value, onChange, noun, status }: { value: 
       />
       <Card
         selected={value === 'device'}
-        title="2 in 1"
+        title={`Just this ${noun}`}
         tag="1 device"
         pictures={[icons.smartphone]}
-        detail={`This ${noun} is the remote and the screen. Just one ${noun} to sing.`}
+        detail={`This ${noun} is the remote and the screen. No TV needed.`}
         onSelect={() => onChange('device')}
       />
     </div>

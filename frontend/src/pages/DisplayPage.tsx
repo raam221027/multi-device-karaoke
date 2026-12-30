@@ -476,7 +476,7 @@ function ConnectScreen({ notice: endNotice, onConnected }: { notice?: string; on
           <Link to="/" state={{ create: true }} className="font-semibold text-accent underline underline-offset-2">
             Create a room
           </Link>{' '}
-          and choose “2 in 1”.
+          and choose “Just this phone”.
         </p>
       )}
     </main>

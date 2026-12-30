@@ -250,7 +250,7 @@ export default function SearchPage() {
       <PageHeading eyebrow="Song search" title="Find a song" />
 
       {state.room.local_display && !state.queue.current && state.queue.upcoming.length === 0 && (
-        <Note icon={icons.sparkles}>2 in 1 is on. Pick a song and it plays on this phone.</Note>
+        <Note icon={icons.sparkles}>This phone is the remote and the screen. Pick a song and it plays here.</Note>
       )}
 
       <form onSubmit={onSubmit} role="search">

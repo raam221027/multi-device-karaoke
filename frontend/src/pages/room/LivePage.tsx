@@ -79,7 +79,7 @@ function SetupChecklist() {
     if (songNow || hadSong) return null
     return (
       <p className="text-[14px] leading-[1.45] text-muted">
-        2 in 1 is on.{' '}
+        This phone is the remote and the screen.{' '}
         <Link to={`${base}/invite`} className="font-semibold text-accent">
           Invite friends (optional)
         </Link>

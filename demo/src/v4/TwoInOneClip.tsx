@@ -5,8 +5,8 @@ import {C} from '../theme';
 import {Backdrop, Caption, Logo, Phone, Sfx, useLayout} from '../ui';
 
 /**
- * "Using only one phone? No problem." A short clip for the 2 in 1 mode: one phone, no TV. It walks through the real flow:
- * type a name, choose "2 in 1", create the room, pick a song, and the video plays right on the phone.
+ * "Using only one phone? No problem." A short clip for the just-this-phone mode: one phone, no TV. It walks through the real flow:
+ * type a name, choose "Just this phone", create the room, pick a song, and the video plays right on the phone.
  * The narration is the cloned voice (ElevenLabs, same settings as the main demo), spelled for a clear Filipino S.
  */
 export const TWO_IN_ONE_FRAMES = 490;
@@ -14,7 +14,7 @@ export const TWO_IN_ONE_FRAMES = 490;
 /** What the narrator says, in order. The captions below show the same words. */
 export const TWO_IN_ONE_LINES = [
   'Using only one phone? No problem.',
-  'Type your name, and choose two in one.',
+  'Type your name, and choose just this phone.',
   'Pick a song, and it plays right on your phone.',
   'Your phone is the remote and the screen. Friends can still join and add songs.',
 ];
@@ -22,7 +22,7 @@ export const TWO_IN_ONE_LINES = [
 /** Each narration clip: the file, the frame it starts on, and its length (from the 128 kbps mp3). */
 const VOICE_2IN1 = [
   {file: 'voice-2in1/01-notv.mp3', at: 6, frames: 77},
-  {file: 'voice-2in1/02-name.mp3', at: 90, frames: 62},
+  {file: 'voice-2in1/02-name.mp3', at: 90, frames: 68},
   {file: 'voice-2in1/03-pick.mp3', at: 192, frames: 72},
   {file: 'voice-2in1/04-both.mp3', at: 304, frames: 134},
 ];
@@ -58,13 +58,13 @@ export const TwoInOneClip: React.FC = () => {
   const typed = NAME.slice(0, Math.max(0, Math.floor((frame - 34) / 6)));
   const cursor = Math.floor(frame / 12) % 2 === 0;
   const cardsAt = 78;
-  const pickTwoInOne = ramp(frame, 114, 120);
-  const ready = frame >= 120;
-  const press = interpolate(frame, [148, 152, 158], [1, 0.94, 1], clamp);
-  const part1 = 1 - ramp(frame, 154, 162);
+  const pickTwoInOne = ramp(frame, 122, 128);
+  const ready = frame >= 128;
+  const press = interpolate(frame, [156, 160, 166], [1, 0.94, 1], clamp);
+  const part1 = 1 - ramp(frame, 162, 170);
 
   // ---- part 2 (136 to 232): the room is ready, the screen is this phone; pick a song
-  const room = ramp(frame, 160, 170) * (1 - ramp(frame, 250, 258));
+  const room = ramp(frame, 168, 178) * (1 - ramp(frame, 250, 258));
   const songTap = interpolate(frame, [230, 234, 240], [1, 0.95, 1], clamp);
 
   // ---- part 3 (230 on): the video plays on the phone itself
@@ -91,9 +91,9 @@ export const TwoInOneClip: React.FC = () => {
           <Audio src={staticFile(v.file)} />
         </Sequence>
       ))}
-      <Sfx at={152} name="click" volume={0.55} />
-      <Sfx at={116} name="pop" volume={0.45} />
-      <Sfx at={164} name="whoosh-up" volume={0.45} />
+      <Sfx at={160} name="click" volume={0.55} />
+      <Sfx at={124} name="pop" volume={0.45} />
+      <Sfx at={172} name="whoosh-up" volume={0.45} />
       <Sfx at={234} name="click" volume={0.5} />
       <Sfx at={260} name="whoosh-in" volume={0.45} />
       <Sfx at={422} name="chime" volume={0.5} />
@@ -102,8 +102,8 @@ export const TwoInOneClip: React.FC = () => {
       <div style={{position: 'absolute', left: p ? 80 : 1010, right: p ? 80 : 80, top: p ? 170 : 230, textAlign: p ? 'center' : 'left'}}>
         <div style={{fontSize: p ? 76 : 104, fontWeight: 800, lineHeight: 1.05, opacity: headA, transform: `translateY(${(1 - headA) * 30}px)`}}>Using only one phone?</div>
         <div style={{fontSize: p ? 96 : 112, fontWeight: 800, lineHeight: 1.1, color: C.accent, marginTop: 8, opacity: headB, transform: `translateY(${(1 - headB) * 30}px)`}}>No problem.</div>
-        <div style={{marginTop: p ? 18 : 36, fontSize: p ? 38 : 44, fontWeight: 700, color: C.muted, opacity: end, transform: `translateY(${(1 - end) * 20}px)`}}>
-          Choose <span style={{color: C.ink}}>“2 in 1”</span> when you create a room.
+        <div style={{marginTop: p ? 18 : 36, fontSize: p ? 33 : 44, fontWeight: 700, color: C.muted, opacity: end, transform: `translateY(${(1 - end) * 20}px)`}}>
+          Choose <span style={{color: C.ink}}>“Just this phone”</span> when you create a room.
         </div>
         <div style={{marginTop: p ? 6 : 18, fontSize: p ? 66 : 40, fontWeight: 800, color: C.accent, opacity: end}}>videokehan.com</div>
       </div>
@@ -126,7 +126,7 @@ export const TwoInOneClip: React.FC = () => {
               </div>
               <div style={{fontSize: 16, fontWeight: 700, color: C.muted, opacity: ramp(frame, cardsAt - 6, cardsAt + 6)}}>2 · How many devices will you use?</div>
               <Card title="Remote + Screen" tag="2 devices" detail="This phone is the remote. A TV or another device shows the videos." at={cardsAt} picked={0} frame={frame} icons="📱🖥" />
-              <Card title="2 in 1" tag="1 device" detail="This phone is the remote and the screen. Just one phone to sing." at={cardsAt + 8} picked={pickTwoInOne} frame={frame} icons="📱" />
+              <Card title="Just this phone" tag="1 device" detail="This phone is the remote and the screen. No TV needed." at={cardsAt + 8} picked={pickTwoInOne} frame={frame} icons="📱" />
               <div style={{marginTop: 'auto', height: 56, borderRadius: 18, background: ready ? C.accent : C.surface2, color: ready ? C.accentInk : C.muted, fontWeight: 800, fontSize: 21, display: 'flex', alignItems: 'center', justifyContent: 'center', transform: `scale(${press})`}}>
                 {ready ? 'Create room' : 'Choose how many devices'}
               </div>
@@ -139,7 +139,7 @@ export const TwoInOneClip: React.FC = () => {
               <div style={{display: 'flex', alignItems: 'center', gap: 12, padding: 14, borderRadius: 18, background: C.surface, border: `2px solid ${C.line}`, opacity: 0.75}}>
                 <div style={{width: 36, height: 36, borderRadius: 18, background: C.accentSoft, color: C.accent, fontWeight: 800, display: 'flex', alignItems: 'center', justifyContent: 'center'}}>✓</div>
                 <div>
-                  <div style={{fontWeight: 700, fontSize: 19}}>This phone (2 in 1)</div>
+                  <div style={{fontWeight: 700, fontSize: 19}}>Just this phone</div>
                   <div style={{fontSize: 14, color: C.muted}}>Remote and screen in one</div>
                 </div>
               </div>
@@ -181,7 +181,7 @@ export const TwoInOneClip: React.FC = () => {
       </div>
 
       {frame < 86 && <Caption text={TWO_IN_ONE_LINES[0]} start={VOICE_2IN1[0].at} frames={VOICE_2IN1[0].frames} bottom={p ? SAFE_BOTTOM : undefined} />}
-      {frame >= 86 && frame < 184 && <Caption text={TWO_IN_ONE_LINES[1].replace('two in one', '“2 in 1”')} start={VOICE_2IN1[1].at} frames={VOICE_2IN1[1].frames} bottom={p ? SAFE_BOTTOM : undefined} />}
+      {frame >= 86 && frame < 184 && <Caption text={TWO_IN_ONE_LINES[1]} start={VOICE_2IN1[1].at} frames={VOICE_2IN1[1].frames} bottom={p ? SAFE_BOTTOM : undefined} />}
       {frame >= 184 && frame < 300 && <Caption text={TWO_IN_ONE_LINES[2]} start={VOICE_2IN1[2].at} frames={VOICE_2IN1[2].frames} bottom={p ? SAFE_BOTTOM : undefined} />}
       {frame >= 300 && <Caption text={TWO_IN_ONE_LINES[3]} start={VOICE_2IN1[3].at} frames={VOICE_2IN1[3].frames} bottom={p ? SAFE_BOTTOM : undefined} />}
     </Backdrop>

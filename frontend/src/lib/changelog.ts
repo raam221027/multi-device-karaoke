@@ -20,8 +20,8 @@ export const CHANGELOG: ChangelogEntry[] = [
     teaser: 'New: only one phone? No problem.',
     items: [
       {
-        title: 'One phone is enough (2 in 1)',
-        text: 'No TV or laptop? Choose “2 in 1” when you create a room. Your phone is the remote and the screen, and friends can still join and add songs. You can switch to a TV any time.',
+        title: 'One phone is enough',
+        text: 'No TV or laptop? Choose “Just this phone” when you create a room. Your phone is the remote and the screen, and friends can still join and add songs. You can switch to a TV any time.',
       },
       {
         title: 'Easier setup',

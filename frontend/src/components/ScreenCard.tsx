@@ -27,7 +27,7 @@ export default function ScreenCard({ showMove = true }: { showMove?: boolean }) 
           <div className="flex min-w-0 flex-1 flex-col gap-1">
             {/* Wraps instead of cutting off: on a narrow phone the Connected tag drops under the title. */}
             <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
-              <p className="text-[15px] font-bold">This phone (2 in 1)</p>
+              <p className="text-[15px] font-bold">Just this phone</p>
               <StatusPill tone="accent">Connected</StatusPill>
             </div>
             <p className="text-[13px] leading-[1.4] text-muted">Remote and screen in one. Tap Screen to switch.</p>
@@ -41,7 +41,7 @@ export default function ScreenCard({ showMove = true }: { showMove?: boolean }) 
             </ButtonLink>
           )}
           <Button variant="secondary" className={`h-11! text-[14px]! ${showMove ? 'w-auto! px-5' : 'flex-1'}`} disabled={off.isPending} onClick={() => off.mutate()}>
-            {showMove ? 'Turn off' : 'Turn off 2 in 1'}
+            {showMove ? 'Turn off' : 'Stop using this phone as the screen'}
           </Button>
         </div>
       </div>

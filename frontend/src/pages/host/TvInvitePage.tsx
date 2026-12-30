@@ -82,7 +82,7 @@ export default function TvInvitePage() {
         {/* The way out for a host with no TV: it is a move too, so it belongs with the other places the videos can go. */}
         {!local && <Choice
           icon={icons.smartphone}
-          title="Just this phone (2 in 1)"
+          title="Just this phone"
           detail={both.isPending ? 'Setting up…' : screen ? 'No TV needed. This phone becomes the screen too, and replaces the current one.' : 'No TV needed. This phone is the remote and the screen.'}
           onClick={() => !both.isPending && both.mutate(undefined, { onSuccess: () => navigate(base) })}
         />}

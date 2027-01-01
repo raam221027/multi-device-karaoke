@@ -10,6 +10,7 @@ use Illuminate\Support\Arr;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Str;
 use Symfony\Component\HttpKernel\Exception\HttpException;
 
@@ -23,8 +24,8 @@ class YouTube
 {
     private const BASE = 'https://www.googleapis.com/youtube/v3';
 
-    /** API data may be kept up to 30 days; a week keeps it fresh and well under that. */
-    private const CACHE_DAYS = 7;
+    /** API data may be kept up to 30 days; two weeks saves repeat searches and stays well under that. */
+    private const CACHE_DAYS = 14;
 
     /**
      * Units per call against the general daily quota. Google now meters searches in their own bucket
@@ -68,6 +69,7 @@ class YouTube
         } else {
             abort_unless($this->canSearch(), 503, self::RESTING_MESSAGE);
             $this->count('searches');
+            $this->logSearch($q, $pageToken);
 
             $json = $this->request('/search', array_filter([
                 'part' => 'snippet',
@@ -139,6 +141,25 @@ class YouTube
         $key = $this->dayKey($what);
         Cache::add($key, 0, now()->addDays(2));
         Cache::increment($key, $by);
+    }
+
+    /**
+     * One line per search that costs quota, so a spike can be traced to a room,
+     * participant or IP. The IP is hashed; nothing here needs the real address.
+     */
+    private function logSearch(string $query, ?string $pageToken): void
+    {
+        $request = request();
+        $room = $request->route('room');
+
+        Log::info('youtube.search', [
+            'q' => $query,
+            'more' => $pageToken !== null,
+            'room' => is_object($room) ? $room->getKey() : $room,
+            'participant' => $request->user()?->getKey(),
+            'ip' => $request->ip() ? substr(sha1($request->ip()), 0, 10) : null,
+            'path' => $request->path(),
+        ]);
     }
 
     private function quotaDay(): string

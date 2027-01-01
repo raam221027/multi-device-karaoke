@@ -62,7 +62,7 @@ export function PrivacyPage() {
       <Section title="How long we keep it">
         <p>
           Rooms closed, or unused, for 30 days are deleted together with their guests, songs and sign-in keys. YouTube
-          search results are kept for at most 7 days to save repeated searches.
+          search results are kept for at most 14 days to save repeated searches.
         </p>
       </Section>
 

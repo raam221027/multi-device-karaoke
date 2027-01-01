@@ -24,7 +24,7 @@ Only API keys are used, with no OAuth and no user data from YouTube. Videos play
 ## How the app saves quota
 
 - **Search only on submit.** Suggestions while typing come from the free iTunes Search API, not YouTube.
-- **Shared cache.** Every room shares a server-side cache. A search page and its video details are kept for 7 days, keyed by the normalized query, so "Alapaap!", "alapaap" and "Karaoke Alapaap" are one search.
+- **Shared cache.** Every room shares a server-side cache. A search page and its video details are kept for 14 days, keyed by the normalized query, so "Alapaap!", "alapaap" and "Karaoke Alapaap" are one search.
 - **Popular songs** on the search screen come from 6 searches refreshed once a week for all rooms.
 - **10 results per search page.** A song search usually wants one of the first few hits, and a smaller page returns faster. "More" fetches the next 10, and each page is cached like any search.
 - **Rate limits:** 10 searches a minute per guest.
@@ -35,7 +35,7 @@ Only API keys are used, with no OAuth and no user data from YouTube. Videos play
 
 - **Player not covered:** while a song plays, the video has its own area and the QR code, singer and next song sit in a strip beside it. Nothing is drawn over the player.
 - **Attribution:** results are labelled "YouTube" and the footer says "Karaoke videos powered by YouTube".
-- **Data retention:** search results and video details are cached at most 7 days. Rooms closed or idle for 30 days are deleted with their guests and songs (`php artisan rooms:prune`, which also runs automatically), so API data is never kept over 30 days.
+- **Data retention:** search results and video details are cached at most 14 days. Rooms closed or idle for 30 days are deleted with their guests and songs (`php artisan rooms:prune`, which also runs automatically), so API data is never kept over 30 days.
 - **Privacy policy** explains the use of YouTube API Services and links to the Google Privacy Policy; the **terms** bind users to the YouTube Terms of Service.
 
 ## Approved limits (2026-12-24)

@@ -29,8 +29,9 @@ class RoomController extends Controller
     {
         // There's no scheduler, so a new room tidies up old ones, at most once an hour.
         if (Cache::add('rooms:pruned-recently', true, now()->addHour())) {
-            Room::closeIdle();
+            // Prune first: closing stamps an idle room "closed now", which would restart its 30 days.
             Room::pruneOld();
+            Room::closeIdle();
         }
 
         // Two hosts could draw the same unused code at once; the unique index

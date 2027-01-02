@@ -97,14 +97,15 @@ const DEMO_TALL_POSTER = XMAS ? "/demo-christmas-poster.jpg" : "/demo-poster.jpg
 // Read once per page load, so rendering stays pure.
 const YEAR = new Date().getFullYear();
 /** A computer is usually the screen that plays the videos; the phone is the remote. */
-const DESKTOP = detectPlatform() === "desktop";
+// A TV is a screen too, but Android and Google TV browsers say "Android", so the platform alone calls them phones.
+const DESKTOP = detectPlatform() === "desktop" || deviceType() === "TV";
 // Nobody scans a QR code with a computer or a TV: those only show one. Phones and tablets can scan.
-const CAN_SCAN = !DESKTOP && deviceType() !== "TV";
+const CAN_SCAN = !DESKTOP;
 // What to call this device on the button that makes it the screen: phone, tablet, TV or PC.
 const THIS_DEVICE = ({ Mobile: "phone", Tablet: "tablet", TV: "TV", PC: "PC" } as const)[deviceType()] ?? "device";
 // The button that turns this device into the screen for someone else's room. It is tagged "2 devices", so nobody
 // with a single phone mistakes it for their option (that is "2 in 1" when creating a room).
-const AS_SCREEN = THIS_DEVICE === "TV" ? "Show the videos on this TV" : `Use this ${THIS_DEVICE} as the screen`;
+const AS_SCREEN = `Use this ${THIS_DEVICE} as the screen`;
 
 /** Clicking the email copies it and opens a Gmail draft to it in a new tab. */
 function ContactFooter() {

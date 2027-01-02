@@ -364,7 +364,7 @@ function ConnectScreen({ notice: endNotice, onConnected }: { notice?: string; on
       </div>
       {/* The same words as the card on the home page that led here. */}
       <h1 className="text-[29px] leading-[1.15] font-bold">
-        {isTv() ? 'Connect this TV.' : `Use this ${deviceNoun()} as the screen.`}
+        {`Use this ${deviceNoun()} as the screen.`}
       </h1>
       <p className="text-[15px] leading-[1.45] text-muted">Connect to the host’s phone to play the videos here.</p>
       {notice && <p className="rounded-xl bg-surface p-3 text-[14px] text-muted">{notice}</p>}

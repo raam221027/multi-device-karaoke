@@ -91,3 +91,91 @@ it('says "busy", not "resting", when YouTube rate-limits a minute, and works aga
     // Unlike a used-up day, nothing is switched off.
     expect(app(YouTube::class)->usage()['resting'])->toBeFalse();
 });
+
+it('limits how many new searches one guest can spend in a day, but never cached ones', function () {
+    fakeYouTube();
+    config(['services.youtube.limits.participant_daily' => 2]);
+
+    ($this->search)('song one')->assertOk();
+    ($this->search)('song two')->assertOk();
+
+    ($this->search)('song three')->assertStatus(503)->assertJsonPath('message', YouTube::LIMIT_MESSAGE);
+    ($this->search)('song one')->assertOk(); // cached, so free
+
+    // Another guest in the same room still has their own share.
+    [, $other] = deviceIn($this->room, 'guest');
+    asDevice($other)->getJson("/api/rooms/{$this->room->id}/search?q=song+three")->assertOk();
+});
+
+it('limits a whole room, however many guests it has', function () {
+    fakeYouTube();
+    config(['services.youtube.limits.room_daily' => 2]);
+    [, $other] = deviceIn($this->room, 'guest');
+
+    ($this->search)('song one')->assertOk();
+    asDevice($other)->getJson("/api/rooms/{$this->room->id}/search?q=song+two")->assertOk();
+
+    ($this->search)('song three')->assertStatus(503)->assertJsonPath('message', YouTube::LIMIT_MESSAGE);
+});
+
+it('limits a room\'s alternate-video lookups per hour and lets the song skip instead', function () {
+    fakeYouTube();
+    config(['services.youtube.limits.alternate_hourly' => 1]);
+
+    // The TV's own request, as the playback controller sees it: the room is in the route.
+    $room = $this->room;
+    $request = Illuminate\Http\Request::create('/');
+    $request->setRouteResolver(fn () => new class($room)
+    {
+        public function __construct(private $room) {}
+
+        public function parameter($name, $default = null)
+        {
+            return $name === 'room' ? $this->room : $default;
+        }
+    });
+    app()->instance('request', $request);
+
+    $youtube = app(YouTube::class);
+    $youtube->search('alapaap eraserheads', true, YouTube::ALTERNATE);
+    expect(fn () => $youtube->search('another song', true, YouTube::ALTERNATE))
+        ->toThrow(Symfony\Component\HttpKernel\Exception\HttpException::class);
+});
+
+it('never limits the server\'s own searches', function () {
+    fakeYouTube();
+    config(['services.youtube.limits.room_daily' => 0, 'services.youtube.limits.participant_daily' => 0]);
+
+    expect(app(YouTube::class)->search('opm karaoke hits', true, YouTube::SYSTEM))->not->toBeEmpty();
+});
+
+it('tells the log once when searches pass half the day\'s budget', function () {
+    fakeYouTube();
+    config(['services.youtube.daily_search_quota' => 10]); // budget 9.5: 50% is reached on the 5th search
+    Log::shouldReceive('channel')->with('youtube')->andReturnSelf();
+    Log::shouldReceive('info')->atLeast()->once();
+    Log::shouldReceive('warning')->once()->with('youtube.quota', Mockery::on(fn ($c) => $c['percent'] === 50));
+
+    foreach (['a one', 'b two', 'c three', 'd four', 'e five', 'f six'] as $q) {
+        ($this->search)($q)->assertOk();
+    }
+});
+
+it('emails the alert address once at each share of the budget, and a broken mailer never fails a search', function () {
+    fakeYouTube();
+    config(['services.youtube.daily_search_quota' => 10, 'services.youtube.alert_email' => 'owner@example.com', 'mail.default' => 'array']);
+
+    foreach (['a one', 'b two', 'c three', 'd four', 'e five', 'f six'] as $q) {
+        ($this->search)($q)->assertOk();
+    }
+
+    $sent = app('mail.manager')->mailer('array')->getSymfonyTransport()->messages();
+    expect($sent)->toHaveCount(1)
+        ->and($sent[0]->getOriginalMessage()->getSubject())->toContain('50%');
+
+    // A mailer that throws is swallowed.
+    config(['mail.default' => 'smtp', 'mail.mailers.smtp.host' => '127.0.0.1', 'mail.mailers.smtp.port' => 1]);
+    foreach (['g seven', 'h eight'] as $q) {
+        ($this->search)($q)->assertOk();
+    }
+});

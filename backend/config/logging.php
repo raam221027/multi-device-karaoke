@@ -105,6 +105,19 @@ return [
             'processors' => [PsrLogMessageProcessor::class],
         ],
 
+        // Every search that costs YouTube quota, at info level whatever LOG_LEVEL is, so a spike can be traced
+        // after the fact. Filter Railway's logs for "youtube.search".
+        'youtube' => [
+            'driver' => 'monolog',
+            'level' => 'info',
+            'handler' => StreamHandler::class,
+            'formatter' => env('LOG_STDERR_FORMATTER'),
+            'with' => [
+                'stream' => 'php://stderr',
+            ],
+            'processors' => [PsrLogMessageProcessor::class],
+        ],
+
         'syslog' => [
             'driver' => 'syslog',
             'level' => env('LOG_LEVEL', 'debug'),

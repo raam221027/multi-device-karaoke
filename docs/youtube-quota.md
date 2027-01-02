@@ -29,7 +29,9 @@ Only API keys are used, with no OAuth and no user data from YouTube. Videos play
 - **10 results per search page.** A song search usually wants one of the first few hits, and a smaller page returns faster. "More" fetches the next 10, and each page is cached like any search.
 - **Rate limits:** 10 searches a minute per guest.
 - **Daily budget guard:** the server counts units per Pacific day and stops new searches at 95% of the quota. When search is paused, cached searches, popular songs and adding songs keep working, and guests see "Song search is resting until tomorrow." A `quotaExceeded` answer also pauses search until midnight Pacific instead of retrying.
-- **Alternate videos** are searched only after a real playback failure reported by the TV.
+- **Alternate videos** are searched only after a real playback failure reported by the TV, at most 5 an hour per room (`YOUTUBE_LIMIT_ALTERNATE_HOURLY`); past that the song is skipped.
+- **Fair shares per day:** only searches that miss the cache count, at most 60 per guest and 150 per room (`YOUTUBE_LIMIT_PARTICIPANT_DAILY`, `YOUTUBE_LIMIT_ROOM_DAILY`). Repeat songs are free and unlimited. The server's own popular-songs refresh is never limited.
+- **Alerts and logs:** every search that costs quota is logged as `youtube.search` (query, room, guest, hashed IP, and who asked) on a log channel that ignores `LOG_LEVEL`. The day's searches passing 50%, 80% and 100% of the budget write a `youtube.quota` warning and, once each, are emailed to `YOUTUBE_ALERT_EMAIL` (needs working `MAIL_*` settings) and posted to `YOUTUBE_ALERT_WEBHOOK` (a Discord or Slack webhook URL) when those are set.
 
 ## Compliance
 

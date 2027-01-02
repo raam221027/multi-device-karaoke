@@ -16,7 +16,7 @@ class AlternativeVideo
     public function find(QueueItem $item): ?array
     {
         try {
-            $results = $this->youtube->search(self::query($item));
+            $results = $this->youtube->search(self::query($item), true, YouTube::ALTERNATE);
         } catch (HttpException) {
             return null;
         }

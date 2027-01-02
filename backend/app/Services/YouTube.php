@@ -11,6 +11,7 @@ use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Str;
 use Symfony\Component\HttpKernel\Exception\HttpException;
 
@@ -37,6 +38,18 @@ class YouTube
     /** New searches stop at this share of each daily limit, leaving room for adding songs. */
     private const SEARCH_BUDGET = 0.95;
 
+    /** Who a search is for: a guest typing, a room's TV looking for another upload, or the server itself. */
+    public const GUEST = 'guest';
+
+    public const ALTERNATE = 'alternate';
+
+    public const SYSTEM = 'system';
+
+    public const LIMIT_MESSAGE = 'You\'ve used a lot of new searches today. Clear the search box to pick from Popular karaoke, or try again tomorrow.';
+
+    /** Shares of the day's search budget that send an alert, once each. */
+    private const ALERT_AT = [50, 80, 100];
+
     public const BUSY_MESSAGE = 'Lots of people are searching right now. Try again in a few seconds.';
 
     public const RESTING_MESSAGE = 'Song search is resting until tomorrow. Clear the search box to pick from Popular karaoke.';
@@ -47,9 +60,9 @@ class YouTube
     /**
      * @return list<array{id: string, title: string, channel_title: string|null, thumbnail_url: string|null, duration_seconds: int|null}>
      */
-    public function search(string $query, bool $karaoke = true): array
+    public function search(string $query, bool $karaoke = true, string $scope = self::GUEST): array
     {
-        return $this->searchPage($query, $karaoke)['videos'];
+        return $this->searchPage($query, $karaoke, null, $scope)['videos'];
     }
 
     /**
@@ -58,7 +71,7 @@ class YouTube
      *
      * @return array{videos: list<array{id: string, title: string, channel_title: string|null, thumbnail_url: string|null, duration_seconds: int|null}>, next: string|null}
      */
-    public function searchPage(string $query, bool $karaoke = true, ?string $pageToken = null): array
+    public function searchPage(string $query, bool $karaoke = true, ?string $pageToken = null, string $scope = self::GUEST): array
     {
         $q = self::normalizeQuery($query, $karaoke);
         $key = 'youtube:search:v5:'.sha1($q.'|'.($pageToken ?? ''));
@@ -68,8 +81,10 @@ class YouTube
             $this->count('hits');
         } else {
             abort_unless($this->canSearch(), 503, self::RESTING_MESSAGE);
+            $this->spend($scope);
             $this->count('searches');
-            $this->logSearch($q, $pageToken);
+            $this->alertOnUsage();
+            $this->logSearch($q, $pageToken, $scope);
 
             $json = $this->request('/search', array_filter([
                 'part' => 'snippet',
@@ -147,19 +162,106 @@ class YouTube
      * One line per search that costs quota, so a spike can be traced to a room,
      * participant or IP. The IP is hashed; nothing here needs the real address.
      */
-    private function logSearch(string $query, ?string $pageToken): void
+    private function logSearch(string $query, ?string $pageToken, string $scope): void
+    {
+        [$room, $participant] = $this->whoIsAsking();
+
+        Log::channel('youtube')->info('youtube.search', [
+            'q' => $query,
+            'more' => $pageToken !== null,
+            'scope' => $scope,
+            'room' => $room,
+            'participant' => $participant,
+            'ip' => request()->ip() ? substr(sha1(request()->ip()), 0, 10) : null,
+            'path' => request()->path(),
+        ]);
+    }
+
+    /** @return array{0: int|string|null, 1: int|string|null} The room and participant behind this request, when there are any. */
+    private function whoIsAsking(): array
     {
         $request = request();
         $room = $request->route('room');
 
-        Log::info('youtube.search', [
-            'q' => $query,
-            'more' => $pageToken !== null,
-            'room' => is_object($room) ? $room->getKey() : $room,
-            'participant' => $request->user()?->getKey(),
-            'ip' => $request->ip() ? substr(sha1($request->ip()), 0, 10) : null,
-            'path' => $request->path(),
-        ]);
+        return [is_object($room) ? $room->getKey() : $room, $request->user()?->getKey()];
+    }
+
+    /**
+     * Charge one cache-missing search to whoever asked, or refuse it when they have spent their share.
+     * Cached searches never get here, so a real party is never counted for repeat songs. The server's own
+     * searches (popular songs) and requests with no room or guest behind them are not limited.
+     */
+    private function spend(string $scope): void
+    {
+        if ($scope === self::SYSTEM) {
+            return;
+        }
+
+        [$room, $participant] = $this->whoIsAsking();
+        $limits = config('services.youtube.limits');
+        $day = $this->quotaDay();
+
+        // Counter key => [limit, how long to remember it].
+        $counters = [];
+        if ($scope === self::ALTERNATE) {
+            if ($room) {
+                $counters["youtube:spent:alt:{$room}:".now()->format('YmdH')] = [$limits['alternate_hourly'], now()->addHours(2)];
+            }
+        } else {
+            if ($participant) {
+                $counters["youtube:spent:guest:{$participant}:{$day}"] = [$limits['participant_daily'], now()->addDays(2)];
+            }
+            if ($room) {
+                $counters["youtube:spent:room:{$room}:{$day}"] = [$limits['room_daily'], now()->addDays(2)];
+            }
+        }
+
+        foreach ($counters as $key => [$limit]) {
+            if ((int) Cache::get($key, 0) >= $limit) {
+                // An alternate lookup that is over its share just fails, and the TV skips the song.
+                abort(503, $scope === self::ALTERNATE ? self::RESTING_MESSAGE : self::LIMIT_MESSAGE);
+            }
+        }
+
+        foreach ($counters as $key => [, $expires]) {
+            Cache::add($key, 0, $expires);
+            Cache::increment($key);
+        }
+    }
+
+    /** Tell someone (the log, and a webhook if set) the first time a day's searches pass each share of the budget. */
+    private function alertOnUsage(): void
+    {
+        $budget = (int) config('services.youtube.daily_search_quota', 1100) * self::SEARCH_BUDGET;
+        $used = (int) Cache::get($this->dayKey('searches'), 0);
+
+        foreach (self::ALERT_AT as $percent) {
+            if ($used < $budget * $percent / 100 || ! Cache::add($this->dayKey("alert{$percent}"), true, now()->addDays(2))) {
+                continue;
+            }
+
+            $message = "YouTube searches today: {$used} of ".(int) $budget." ({$percent}% of the budget).";
+            Log::channel('youtube')->warning('youtube.quota', ['used' => $used, 'percent' => $percent]);
+
+            if ($email = config('services.youtube.alert_email')) {
+                try {
+                    Mail::raw($message."\n\nRun `php artisan youtube:usage` on the server for the details, or search Railway's logs for \"youtube.search\" to see who spent them.", fn ($mail) => $mail
+                        ->to($email)
+                        ->subject("Videokehan: YouTube searches at {$percent}% of today's budget"));
+                } catch (\Throwable $e) {
+                    // Bad mail settings must never fail a search; the log line above still records it.
+                    Log::channel('youtube')->warning('youtube.alert-email-failed', ['error' => $e->getMessage()]);
+                }
+            }
+
+            if ($webhook = config('services.youtube.alert_webhook')) {
+                try {
+                    Http::timeout(3)->post($webhook, ['content' => $message, 'text' => $message]);
+                } catch (\Throwable) {
+                    // An alert that can't be sent must never fail a search.
+                }
+            }
+        }
     }
 
     private function quotaDay(): string
@@ -188,7 +290,7 @@ class YouTube
         }
 
         try {
-            $lists = array_map(fn ($q) => $this->search($q), config('services.youtube.popular_searches', []));
+            $lists = array_map(fn ($q) => $this->search($q, true, self::SYSTEM), config('services.youtube.popular_searches', []));
         } catch (HttpException) {
             return []; // Not cached, so the next visit tries again.
         }
